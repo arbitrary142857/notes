@@ -1,0 +1,270 @@
+\lecture{16}
+\title{Space Complexity}
+
+\begin{document}
+
+\subsection{Space Complexity}
+
+\textbf{Definition.}
+A TM has \textbf{space complexity} $f(n)$
+if it halts on all $w$ of length $n$
+using at most $f(n)$ tape cells.
+Furthermore:
+\begin{itemize}
+    \item We denote $\mathrm{SPACE}(f(n)) := \{
+        B \mid
+        B \text{ is decidable by a TM in space complexity } O(f(n))
+    \}$.
+    \begin{itemize}
+        \item We denote $\mathrm{PSPACE} :=
+        \bigcup_k \mathrm{SPACE}(n^k)$.
+    \end{itemize}
+    \item We denote $\mathrm{NSPACE}(f(n)) := \{
+        B \mid
+        B \text{ is decidable by an NTM in space complexity } O(f(n))
+    \}$.
+    \begin{itemize}
+        \item We denote $\mathrm{NPSPACE} :=
+        \bigcup_k \mathrm{NSPACE}(n^k)$.
+    \end{itemize}
+\end{itemize}
+
+We can relate time complexity to space complexity like so.
+
+\begin{theorem}{$\mathrm{TIME} \subseteq \mathrm{SPACE}$}
+    For any function $f(n) \geq n$, we have
+    $\mathrm{TIME}(f(n)) \subseteq \mathrm{SPACE}(f(n))$.
+\end{theorem}
+
+\begin{proof}
+    In $f(n)$ time, one can only ever visit
+    at most $f(n)$ tape cells. ~ $\blacksquare$
+\end{proof}
+
+\begin{theorem}{$\mathrm{SPACE} \subseteq \mathrm{TIME}$}
+    For any function $f(n)$, we have
+    $\mathrm{SPACE}(f(n)) \subseteq \mathrm{TIME}\left(2^{O(f(n))}\right)$.
+\end{theorem}
+
+\begin{proof}
+    There are only $2^{O(f(n))}$ configurations,
+    so any decider
+    cannot possibly take more than $2^{O(f(n))}$ steps,
+    or else it would loop and thus never halt.
+    ~ $\blacksquare$
+\end{proof}
+
+We can also relate time complexity \emph{classes}
+to space complexity \emph{classes} like so.
+
+\begin{theorem}{$\mathrm{P} \subseteq \mathrm{PSPACE}$}
+    We have $\mathrm{P} \subseteq \mathrm{PSPACE}$.
+\end{theorem}
+
+\begin{proof}
+    Follows immediately from
+    $\mathrm{TIME}(f(n)) \subseteq \mathrm{SPACE}(f(n))$,
+    which says that all polynomial time is polynomial space.
+    ~ $\blacksquare$
+\end{proof}
+
+\begin{theorem}{Reduction in $\mathrm{PSPACE}$}
+    If $A \leq_p B$ and $B \in \mathrm{PSPACE}$,
+    then $A \in \mathrm{PSPACE}$.
+\end{theorem}
+
+\begin{proof}
+    We claim a poly-space decider for $A$, on input $w$,
+    simply runs a poly-space decider for $B$ on $f(w)$,
+    where $f$ is the poly-time reduction from $A$ to $B$.
+
+    The reason this must work is that
+    $f$ is poly-time, so for any $w$ of length $n$,
+    the length of $f(w)$ must be polynomial in $n$.
+    Since the space used by $B$'s decider on $f(w)$
+    is polynomial in the length of $f(w)$,
+    it must therefore also be polynomial in $n$, done.
+    ~ $\blacksquare$
+\end{proof}
+
+\begin{theorem}{$\mathrm{NP} \subseteq \mathrm{PSPACE}$}
+    We have $\mathrm{NP} \subseteq \mathrm{PSPACE}$.
+\end{theorem}
+
+\begin{proof}
+    We make two observations.
+    \begin{enumerate}
+        \item For all $A \in \mathrm{NP}$, we have
+        $A \leq_p \mathrm{SAT}$ because $\mathrm{SAT}$ is NP-complete.
+        \item We have $\mathrm{SAT} \in \mathrm{PSPACE}$
+        because one can simply try all boolean assignments
+        and reuse only polynomially-many tape cells.
+    \end{enumerate}
+    Applying the above theorem now concludes the proof.
+    ~ $\blacksquare$
+\end{proof}
+
+\subsection{Space Complexity Decision Problems}
+
+It seems that $\mathrm{PSPACE}$ is much bigger than $\mathrm{P}$;
+here's an example.
+
+\begin{theorem}{$\mathrm{TQBF} \in \mathrm{PSPACE}$}
+    A \emph{quantified boolean formula (QBF)}
+    is a boolean expression that may contain $\forall$ and $\exists$.
+    \[
+        \forall x \exists y \left[
+            (x \vee y) \wedge (\overline{x} \vee \overline{y})
+        \right] ~ \text{ is \textsc{True}.}
+        ~~~ \parallel ~~~
+        \exists y \forall x \left[
+            (x \vee y) \wedge (\overline{x} \vee \overline{y})
+        \right] ~ \text{ is \textsc{False}.}
+    \]
+    Then $\mathrm{TQBF} := \{\phi \mid \phi \text{ is a true QBF}\}$
+    is in $\mathrm{PSPACE}$.
+\end{theorem}
+
+\begin{proof}
+    The point is that you can just
+    recursively evaluate the formula one quantifier at a time.
+    \begin{itemize}
+        \item For $\exists x \ \varphi$,
+        try both $x = 0$ and $x = 1$ as separate branches,
+        and recurse on each branch.
+        Accept if either branch accepts.
+        \item For $\forall x \ \varphi$,
+        try both $x = 0$ and $x = 1$ as separate branches,
+        and recurse on each branch.
+        Accept if both branches accept.
+        \item Once all boolean variables have been assigned in a branch,
+        the resulting boolean formula can be evaluated directly.
+    \end{itemize}
+    This recursion has depth at most $n$,
+    so we only need to store $n$ levels at a time,
+    and each level only needs to store
+    a boolean assignment of length $O(n)$.
+    So this is $O(n^2)$ space, as desired. ~ $\blacksquare$
+\end{proof}
+
+Here's another example in the case of $\mathrm{NPSPACE}$.
+
+\begin{theorem}{$\mathrm{LADDER}_{\mathrm{DFA}} \in \mathrm{NPSPACE}$}
+    A \emph{ladder} is a sequence of strings
+    where consecutive strings differ in only one position.
+    \[
+    \str{LARP} \to \str{CARP} \to \str{CORP} \to \str{COOP} \to \str{POOP}
+    \]
+    Then $\mathrm{LADDER}_{\mathrm{DFA}} := \{
+        \langle B, u, v \rangle \mid \text{we have }  u, v \in L(B)
+        \text{ and a ladder } u \to v
+        \text{ exists in } L(B)
+    \}$ is in $\mathrm{NPSPACE}$.
+\end{theorem}
+
+\begin{proof}
+    Say $n$ is the length of $u$, and let $s := u$.
+    An NTM can just repeat the following for $|\Sigma|^n$ steps.
+    \begin{quote}
+        Nondeterministically replace a character in $s$
+        with some other character to produce $s'$.
+        If $s' \in L(B)$, then replace $s$ with $s'$.
+        Accept if we ever arrive at $s = v$.
+    \end{quote}
+    Note that we stop after $|\Sigma|^n$ steps;
+    if any ladder exists,
+    a ladder with length at most $|\Sigma|^n$ must also exist.
+
+    At each step, we only need to store
+    the current values of $s$ and $v$,
+    so we only ever need $O(n)$ space. ~ $\blacksquare$
+\end{proof}
+
+\subsection{Savitch's Theorem}
+
+It turns out, perhaps surprisingly, that
+$\mathrm{PSPACE} = \mathrm{NPSPACE}$.
+Here's a warm-up to this result.
+
+\begin{theorem}{$\mathrm{LADDER}_{\mathrm{DFA}} \in \mathrm{PSPACE}$}
+    We have $\mathrm{LADDER}_{\mathrm{DFA}} \in \mathrm{PSPACE}$.
+\end{theorem}
+
+\begin{proof}
+    We give a recursive algorithm that does the following.
+    \begin{quote}
+        On input $\langle B, u, v, t \rangle$,
+        determine whether there is a ladder $u \to v$ of length at most $t$
+        using only words in $L(B)$.
+    \end{quote}
+    The idea is \emph{Divide and Conquer}.
+    Say $n$ is the length of $u$.
+    Then for every string $w$ of length $n$,
+    run $\langle B, u, w, \frac{t}{2} \rangle$
+    and $\langle B, w, v, \frac{t}{2} \rangle$.
+    If there is any $w$ for which these both accept,
+    then accept.
+
+    Each recursion level uses $O(n)$ space.
+    Furthermore, we only consider ladders of length at most $t = |\Sigma|^n$,
+    so there are at most $O(\log t) = O(n)$ recursion levels.
+    Hence we use at most $O(n^2)$ space, as desired. ~ $\blacksquare$
+\end{proof}
+
+More generally, we can prove the following.
+
+\begin{theorem}{Savitch}
+    For any $f \colon \mathbb{N} \to \mathbb{N}$ with $f(n) \geq n$,
+    we have $\mathrm{NSPACE}(f(n)) \subseteq \mathrm{SPACE}(f(n)^2)$.
+\end{theorem}
+
+\begin{proof}
+    Consider some $A \in \mathrm{NSPACE}(f(n))$,
+    with an NTM $N$ that runs in $O(f(n))$ space.
+
+    We seek a TM $M$ that decides $A$ in $O(f(n)^2)$ space.
+    Our strategy is to determine whether there is
+    a ``ladder'' of \emph{configurations}
+    from $C_{\mathrm{start}}$ to $C_{\mathrm{acc}}$.
+    More generally, we seek a recursive algorithm that does the following:
+    \begin{quote}
+        On input $\langle C_i, C_j, t\rangle$,
+        determine whether there is a ladder $C_i \to C_j$
+        of length at most $t$.
+    \end{quote}
+    If we have an $O(f(n)^2)$-space algorithm for the above,
+    our TM $M$ can decide $A$ by just
+    running the algorithm for $C_i = C_{\mathrm{start}}$
+    and $C_j = C_{\mathrm{acc}}$
+    over all accepting configurations $C_{\mathrm{acc}}$ of length $O(f(n))$.
+
+    To implement this algorithm,
+    the same \emph{Divide and Conquer} strategy just works.
+    Run $\langle C_i, C_{\mathrm{mid}}, \frac{t}{2} \rangle$
+    and $\langle C_{\mathrm{mid}}, C_j, \frac{t}{2} \rangle$
+    for all feasible configurations $C_{\mathrm{mid}}$,
+    and accept if there is any $C_{\mathrm{mid}}$ for which
+    these both accept.
+
+    Because $A \in \mathrm{NSPACE}(f(n))$,
+    all candidate $C_{\mathrm{mid}}$'s must have length $O(f(n))$,
+    so each recursion level uses $O(f(n))$ space.
+    Furthermore, $t = 2^{O(f(n))}$, so there are only
+    $O(\log t) = O(f(n))$ recursion levels.
+    So this is $O(f(n)^2)$ space, as desired. ~ $\blacksquare$
+\end{proof}
+
+\begin{remark}
+    Instead of iterating over
+    all accepting configurations $C_j = C_{\mathrm{acc}}$,
+    here's a more elegant approach.
+    Modify the NTM $N$ so that, right before it accepts,
+    it erases the tape and moves its head to the left end.
+    Then there is only one accepting configuration.
+\end{remark}
+
+An immediate consequence of Savitch's theorem
+is that $\mathrm{PSPACE} = \mathrm{NPSPACE}$,
+as alluded to earlier.
+
+\end{document}

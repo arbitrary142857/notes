@@ -1,9 +1,7 @@
 \lecture{15}
-\title{The Cook-Levin Theorem and Space Complexity}
+\title{The Cook-Levin Theorem}
 
 \begin{document}
-
-\subsection{The Cook-Levin Theorem}
 
 Let's return to the black-boxed result from
 \href{/18.404/lectures/14/#np-completeness}{Lecture 14}
@@ -49,56 +47,5 @@ and actually provide a proof.
     its head is on a $\str{1}$.
     ~ $\blacksquare$
 \end{proof}
-
-\subsection{Space Complexity}
-
-\textbf{Definition.}
-A TM has \textbf{space complexity} $f(n)$
-if it halts on all $w$ of length $n$
-using at most $f(n)$ tape cells.
-Furthermore:
-\begin{itemize}
-    \item We denote $\mathrm{SPACE}(f(n)) := \{
-        B \mid
-        B \text{ is decidable by a TM in space complexity } O(f(n))
-    \}$.
-    \begin{itemize}
-        \item We denote $\mathrm{PSPACE} :=
-        \bigcup_k \mathrm{SPACE}(n^k)$.
-    \end{itemize}
-    \item We denote $\mathrm{NSPACE}(f(n)) := \{
-        B \mid
-        B \text{ is decidable by an NTM in space complexity } O(f(n))
-    \}$.
-    \begin{itemize}
-        \item We denote $\mathrm{NPSPACE} :=
-        \bigcup_k \mathrm{NSPACE}(n^k)$.
-    \end{itemize}
-\end{itemize}
-
-\begin{theorem}{$\mathrm{TIME} \subseteq \mathrm{SPACE}$}
-    For any function $f(n) \geq n$, we have
-    $\mathrm{TIME}(f(n)) \subseteq \mathrm{SPACE}(f(n))$.
-\end{theorem}
-
-\begin{proof}
-    In $f(n)$ time, one can only ever visit
-    at most $f(n)$ tape cells. ~ $\blacksquare$
-\end{proof}
-
-\begin{theorem}{$\mathrm{SPACE} \subseteq \mathrm{TIME}$}
-    For any function $f(n)$, we have
-    $\mathrm{SPACE}(f(n)) \subseteq \mathrm{TIME}\left(2^{O(f(n))}\right)$.
-\end{theorem}
-
-\begin{proof}
-    There are only $2^{O(f(n))}$ configurations,
-    so any decider
-    cannot possibly take more than $2^{O(f(n))}$ steps,
-    or else it would loop and thus never halt.
-    ~ $\blacksquare$
-\end{proof}
-
-We'll pick up this discussion next lecture.
 
 \end{document}
