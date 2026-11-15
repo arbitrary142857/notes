@@ -1,0 +1,431 @@
+\lectures{8, 9}
+\title{Behavior Cloning}
+
+\begin{document}
+
+\subsection{Policy Learning}
+
+\begin{remark}
+    These notes assume knowledge of basic ML concepts,
+    such as those discussed in \href{/6.790}{6.790}.
+\end{remark}
+
+We would like robotic agents to generate a \textbf{policy}---that is,
+a function that maps \textbf{state} to \textbf{action}.
+
+\begin{remark}
+    More specifically, a policy should be able to read in
+    the \emph{whole history of states} as input.
+    (But a policy certainly is allowed
+    to only consider the current state
+    if it would like.)
+\end{remark}
+
+For example, if we want a robot to play ping-pong,
+we might want a map from
+``ball position and velocity'' (the \textbf{state}) to
+``movement of the paddle in a plane'' (the \textbf{action}).
+
+Over the next few lectures, we will discuss
+two strategies for generating policies.
+\begin{itemize}
+    \item \textbf{Behavior Cloning.}
+    Take some training data $\{(o_i, a_i)\}_{i = 1}^T$
+    consisting of $T$ state-action pairs recorded from
+    the behavior of an actual expert.
+    Then fit a supervised model to the training data
+    (e.g., regression, MLP).
+    \item \textbf{Reinforcement Learning.}
+    Define a loss $\mathcal{L}(\pi)$ (or reward)
+    on policies $\pi \colon \textsc{States} \to \textsc{Actions}$.
+    Begin with a random policy $\pi_{\theta}$,
+    then update $\theta$ to minimize the loss (e.g., via gradient descent).
+\end{itemize}
+
+\subsection{Jargon}
+
+For this lecture, we'll just cover
+the architecture for policy learning at a high level.
+
+\textbf{Definition.}
+A \textbf{vision-language model (VLM)}
+reads in images and text and outputs text.
+For example, a VLM might \dots
+\begin{itemize}
+    \item \dots as input, read in an image of a messy table
+    along with the text, ``What is on the table?''
+    \item \dots return as output,
+    some text that describes what is on the table.
+\end{itemize}
+\textbf{Definition.}
+A \textbf{vision-language-action model (VLA)}
+reads in images and text and outputs \emph{actions}.
+For example, a VLA might \dots
+\begin{itemize}
+    \item \dots as input, read in an image of a messy table,
+    the state of the robot, and the text, ``Put the red block in the bowl.''
+    \item \dots return as output,
+    motor commands that will cause the robot to
+    put the red block in the bowl.
+\end{itemize}
+
+\subsection{Flow Matching}
+
+Note that a VLA can't just take its action
+to be the immediate output of a plain MLP.
+\begin{itemize}
+    \item Perhaps we want the output of a VLA
+    to be a \emph{chain} of actions;
+    an MLP can't support that.
+    \item Perhaps there are two valid actions---say,
+    \textsc{Move Left} and \textsc{Move Right}.
+    An MLP might correctly identify this distribution of valid actions,
+    but its output will be the EV of such a distribution---that is,
+    \textsc{Move Straight}, which is \emph{not} a valid action!
+\end{itemize}
+
+\begin{remark}
+    More explicitly, an MLP is just a fancier version of
+    least-squares regression (or MLE on a Gaussian, etc.).
+    But suppose our observation-action pairs look like this:
+    \[
+    \{(o_i, a_i)\}_{i = 1}^{5}
+    = \{
+        (2, 1), (2, 1), (2, -1), (2, 1), (2, -1)
+    \}
+    ~~~ \text{ and loss }
+    L(\theta) := \sum_{i = 1}^5
+    \|\pi_{\theta}(o_i) - a_i\|^2.
+    \]
+    Then loss-minimization occurs when $\pi_{\theta}(2) = 0.2$,
+    even though the only valid actions for $o = 2$
+    are $a = \pm 1$.
+
+    The problem with our model is \emph{not} that
+    it outputs a single recommended action $\pi_{\theta}(o)$
+    rather than a distribution of actions.
+    Indeed, the policy of ``always take action $a = 1$''
+    is perfectly fine.
+    The problem is that regressing $a$ on $o$
+    is not an appropriate training procedure
+    when there are several good actions for one observation.
+\end{remark}
+
+This necessitates an alternative
+to regressing $a$ on $o$.
+
+\textbf{Definition.}
+Say the actions live in $\mathbb{R}^k$,
+and the observations live in $O$.
+In \textbf{flow matching},
+we train an MLP
+\[ v_{\theta}(x, t, o) \colon
+\mathbb{R}^k \times [0, 1] \times O \to \mathbb{R}^k. \]
+We would like this MLP to be such that
+for any pair $(o_i, a_i)$, we have
+$v_{\theta}(a_it + (1 - t)z, t, o_i) = a_i - z$.
+\begin{quote}
+    In other words, $v_{\theta}(x, t, o)$ answers the question:
+    if the current time is $t$, and the current action is $x$,
+    what velocity must we give $x$ so that, at time $1$,
+    the action lands at $a$?
+\end{quote}
+Naturally, we train the MLP $v_{\theta}(x, t, o)$ like so.
+\begin{enumerate}
+    \item Pick a training point $(o_i, a_i)$.
+    \item Pick some $z \sim \mathcal{N}(0, I_k)$ at random,
+    and pick some $t \in [0, 1]$ at random.
+    \item Update $\theta$ to minimize
+    $\|v_{\theta}(a_it + (1 - t)z, t, o_i) - (a_i - z)\|^2$.
+\end{enumerate}
+Then, given $v_{\theta}$,
+we produce an action $a$ in response to an observation $o$ like so:
+\begin{enumerate}
+    \item Pick some $x_0 \sim \mathcal{N}(0, I_k)$ at random.
+    \item Repeatedly update $x_{t + \Delta t}
+    = x_t + \Delta t \cdot v_{\theta}(x_t, t, o)$,
+    where $\Delta t = \frac{1}{N}$ for some integer $N$.
+    \item Output $x_1$ as the action $a$.
+\end{enumerate}
+
+
+\begin{remark}
+    Some notes on flow matching.
+    \begin{itemize}
+        \item For any observation $o$,
+        multiple actions $a$ can be returned---the ``randomness''
+        comes solely from the random pick $x_0 \sim \mathcal{N}(0, I_k)$
+        (after which the rest is deterministic).
+        \item Be careful---the ``$t$'' as used above
+        represents \emph{generation} time,
+        not the robot's time.
+        Training paths from $x_t$ to $a$ are straight lines,
+        but the robot's path is definitely most likely not.
+        \item Increasing $N$ allows the output
+        to more closely reflect the learned velocity field $v_{\theta}$,
+        but it does not fix errors in the field itself.
+        \item If the action is a chunk of multiple future commands
+        (as opposed to a single point), then nothing really changes;
+        the dimension $k$ just goes up.
+    \end{itemize}
+\end{remark}
+
+Note that the ``optimal'' MLP
+is the following, where $\mathbb{E}$ denotes
+an empirical expectation,
+and $A$ is a random variable
+whose distribution is that of the desired actions
+in response to observation $o$.
+\[
+v^*(x, t, o)
+= \mathbb{E}[A - Z \mid X_t = x]
+= \frac{\mathbb{E}[A \mid X_t = x] - x}{1 - t}.
+\]
+Note that $X_t \sim \mathcal{N}(ta, (1 - t)^2I_k)$
+if the action is $A = a$,
+because $X_t = (1 - t)Z + tA$ where
+$Z \sim \mathcal{N}(0, I_k)$.
+
+\textbf{Example.}
+Suppose that, for some observation $o$,
+the distribution $A$ of desired actions
+is $A = -2$ with probability $0.7$
+and $A = 2$ with probability $0.3$.
+Then we have:
+\begin{itemize}
+    \item At time $t = 0$,
+    we want $v^*(x, 0, o) = -0.8 - x$,
+    because $\mathbb{E}[A \mid X_0 = x] = \mathbb{E}[A]$:
+    the value of $X_0$ tells us nothing about $A$.
+    \item At time $t = 0.5$,
+    we might expect $v^*(1, 0.5, o) \approx \frac{2 - 1}{1 - 0.5} = 2$,
+    because $\mathbb{E}[A \mid X_{0.5} = 1] \approx 2$.
+    Similarly, $v^*(-1, 0.5, o) \approx -2$.
+\end{itemize}
+And one can compute $\mathbb{E}[A \mid X_t = x]$ more exactly
+using typical Bayesian reasoning.
+
+\begin{remark}
+    When $N = 1$, optimal flow matching always returns
+    the average of the possible actions;
+    this is because $v^*(x, 0, o) = \mathbb{E}[A] - x$,
+    so $x_1 = x_0 + v^*(x_0, 0, o) = \mathbb{E}[A]$.
+\end{remark}
+
+\subsection{Diffusion Models}
+
+We go over diffusion models in slightly less depth
+than flow matching.
+
+The idea is that we start with a \emph{clean action} $X_0$
+and gradually add noise $Z_{i + 1}$ to action $X_i$
+in order to produce a noisier action $X_{i + 1}$.
+In particular, we do so in the following way:
+\[
+X_t = \sqrt{\alpha_t} X_{t - 1} + \sqrt{1 - \alpha_t}Z_t
+~~~ \text{ where } Z_t \sim \mathcal{N}(0, 1).
+\]
+Note that, conditioned on $X_0 = x_0$,
+we have $\mathbb{E}[X_t] =
+\sqrt{\prod_{i = 1}^t \alpha_i} \cdot x_0$
+and $\mathbb{V}[X_t] = 1 - \prod_{i = 1}^t \alpha_i$.
+Note that this naturally suggests the following notation:
+\[
+\overline{\alpha}_t := \prod_{i = 1}^t \alpha_i
+~~~ \text{ so that } ~~~
+\mathbb{E}[X_t] = \sqrt{\overline{\alpha}_t} \cdot x_0
+\text{ and }
+\mathbb{V}[X_t] = 1 - \overline{\alpha}_t.
+\]
+Note, equivalently, that we have the following:
+\[
+X_t = \sqrt{\overline{\alpha}_t} X_0
++ \sqrt{1 - \overline{\alpha}_t} Z ~~~ \text{ where } ~~~
+Z \sim \mathcal{N}(0, 1).
+~~~~~ (\bigstar)
+\]
+Since we want the final noised action distribution $X_T$
+to look as close to $\mathcal{N}(0, 1)$ as possible,
+we want to pick the $\alpha_i \in [0, 1]$
+so that $\overline{\alpha}_T$ is very small.
+
+We train a function $\epsilon_{\theta}(x_t, t, o)$
+that estimates $\mathbb{E}[Z \mid X_t = x_t, O = o]$.
+Thus, when training, we select an observation-action pair $(o, x_0)$,
+a noise level $t$, and a noise $z$,
+so that $x_t = \sqrt{\overline{\alpha}_t}x_0 +
+\sqrt{1 - \overline{\alpha}_t}z$.
+Then our loss is $\|\epsilon_{\theta}(x_t, t, o) - z\|^2$.
+
+Once we've trained our model (say, MLP)
+$\epsilon_{\theta}(x_t, t, o)$,
+we can predict an action $a$ in response to an observation $o$ like so
+(with $t = T$ and $x_T \sim \mathcal{N}(0, 1)$):
+\[
+\hat{x}_0 = \frac{
+    x_t - \sqrt{1 - \overline{\alpha}_t}\epsilon_{\theta}(x_t, t, o)}{
+        \sqrt{\overline{\alpha}_t}
+    }.
+\]
+Or really, what one should do is
+denoise gradually, one generation step at a time.
+There are two approaches for this:
+\emph{DDPM}, which adds random Gaussian noise
+at each generation step,
+and \emph{DDIM}, which does not
+(and is thus deterministic after the initial random draw).
+
+This is only really needed for 6.4212, actually,
+so I'll stop taking notes about diffusion models now.
+
+\subsection{The DAgger Problem}
+
+Suppose we have a model
+that outputs actions in response to observations pretty well.
+
+Even then, our problem is not entirely solved.
+Our model performs generally well when given observations
+that align with the training data.
+But the point is that in a \textbf{rollout} of an entire policy---that is,
+a sequence of multiple actions taken
+(along with the states that result)---the
+model may end up in a state
+that has not appeared before in the training data!
+
+The fix is the \textbf{DAgger} approach,
+short for \textbf{Dataset Aggregation}.
+\begin{enumerate}
+    \item Start with some training data $D_0$
+    and an initial trained policy $\pi_0$.
+    \item Roll out the policy $\pi_0$
+    and record the states that are reached.
+    \item For each recorded state,
+    ask an \emph{expert} for a labeled action on that state.
+    \item Append these labeled examples to $D_0$ to get $D_1$,
+    then train a new policy $\pi_1$ off of $D_1$.
+    \item Repeat to produce many policies $\{\pi_i\}$.
+    Select the best policy using validation data,
+    separate from the training data.
+\end{enumerate}
+This approach can be made more efficient, though,
+in that most of the time, the appended labeled examples
+will already be represented in the training data.
+We would like to only query the expert
+if we suspect that the observation is
+outside of the training data.
+Here are two ways to do so.
+\begin{enumerate}
+    \item Train multiple policies.
+    If the policies disagree significantly
+    in their probability distributions for the appropriate action,
+    then query the expert.
+    Explicitly, query the expert if $U$, as defined below, is large.
+    \[
+    U := \frac{1}{K} \sum_{k = 1}^K \left(
+        p_k - \overline{p}
+    \right)^2
+    ~ \text{ where } p_k \text{ is the probability }
+    \text{that the } k^{\text{th}} \text{ policy takes }
+    \text{a certain action.}
+    \]
+    \item Consider a feature map $\phi \colon O \to \mathbb{R}^{\ell}$
+    that sends observations to points in Euclidean space.
+    Then query the expert if the rollout reaches an observation
+    that is sufficiently far away from all observations
+    currently in the training data.
+    Explicitly, query the expert if $d(o)$,
+    as defined below, is large.
+    \[
+    d(o) := \min_{(o', a') \in D} \|\phi(o) - \phi(o')\|.
+    \]
+\end{enumerate}
+
+\subsection{Representing Actions}
+
+We've been ignoring something so far:
+how, exactly, do we plan to represent actions as vectors?
+
+\textbf{Point 1: Position or Velocity.}
+The short answer is that we prefer to encode actions
+by positions over velocities.
+
+One reason why is that \emph{measuring} velocities
+is much harder than \emph{measuring} positions.
+If a single positional measurement has standard deviation $\sigma$,
+then a single velocity measurement over a $\Delta t = 0.01$
+has standard deviation $100 \sqrt{2} \cdot \sigma$.
+
+Another reason why is that
+errors in velocity policies accumulate.
+If the velocity policy is off by some $b$ every time step,
+then the position will be off by $bn$ after $n$ time steps.
+But if the position policy is off by $b$ every time step,
+then, well, the position will be off by only $b$ after $n$ time steps.
+
+\textbf{Point 2: Action Chunking.}
+The point is that predicting sequences of actions
+(and then executing, say, a prefix of that sequence of actions)
+is better than predicting only one action at a time.
+Here are a few reasons why:
+\begin{itemize}
+    \item If two possible actions are \textsc{Move Left}
+    and \textsc{Move Right}, then predicting a sequence of actions
+    forces the model to commit to one of the two,
+    unlike a model that predicts only one action at a time.
+    \item It is possible that the correct action
+    is to, say, pause for one second.
+    A sequence predictor can do this,
+    whereas a single-action predictor cannot.
+    \item Generating an action based on a policy
+    involves a lot of computational work (e.g., image processing)
+    and thus takes time, so generating more actions at once
+    is just quicker.
+\end{itemize}
+
+\textbf{Point 3: Absolute or Relative Hand Poses.}
+Suppose the current state of the hand is $G_t$,
+and we wish to describe the next $k$ states,
+denoted $G_{t + j}$ as $j$ ranges from $1$ to $k$.
+There are two ways to represent this:
+\begin{itemize}
+    \item \emph{(Relative)}
+    Represent the transformations ${}^{G_t}X^{G_{t + j}}$
+    for all $j$.
+    \item \emph{(Absolute)}
+    Represent the transformations ${}^{W}X^{G_{t + j}}$
+    for all $j$.
+\end{itemize}
+Note, importantly, that ${}^{G_{t + j}}X^{G_{t + j + 1}}$
+is \emph{not} one of the options.
+Also note the following:
+\begin{itemize}
+    \item Relative positioning loses information.
+    It's possible for two cameras in different positions
+    to see the same relative information.
+    In such a case, a relative model
+    must produce the same distribution of actions
+    for those two cameras,
+    whereas an absolute model has more freedom.
+    \item The output range of an absolute model is greater
+    (i.e., it has a greater \emph{range width}),
+    so it requires much more precision
+    to achieve the same amount of tolerance in action-making.
+\end{itemize}
+
+\textbf{Point 4: Representing Rotations.}
+The trick is that
+we want our representation to satisfy all of the following.
+\begin{itemize}
+    \item Similar rotations are parametrized
+    by vectors with similar numbers.
+    \item Every rotation has a unique encoding.
+    \item The constraints on the numbers in the representation
+    are not hard to enforce.
+\end{itemize}
+The go-to parametrization for this, it turns out,
+is the $6$ numbers in the first two columns of the rotation matrix.
+The only constraint is that the $u, v \in \mathbb{R}^3$
+in these first two columns must be orthonormal,
+but this is enforceable via Gram-Schmidt.
+
+\end{document}
