@@ -82,7 +82,7 @@ export const COURSES: Course[] = [
     subtitle: "Robotic Manipulation",
     semester: "🍂 Fall 2026",
     summary: `
-      Notes taken through Lecture 1 of ??.
+      Notes taken through Lecture 11 of 20.
     `,
   },
   {
@@ -91,7 +91,7 @@ export const COURSES: Course[] = [
     subtitle: "Deep Learning",
     semester: "🍂 Fall 2026",
     summary: `
-      Notes taken through Lecture 1 of ??.
+      Notes (partially) taken through Lecture 14 of 24.
     `,
   },
   {
@@ -100,7 +100,7 @@ export const COURSES: Course[] = [
     subtitle: "Theory of Computation",
     semester: "🍂 Fall 2026",
     summary: `
-      Notes taken through Lecture 11 of ??.
+      Notes taken through Lecture 16 of 25.
     `,
   },
 ];

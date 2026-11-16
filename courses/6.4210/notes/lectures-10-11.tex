@@ -1,0 +1,538 @@
+\lectures{10, 11}
+\title{Reinforcement Learning}
+
+\begin{document}
+
+\subsection{Defining RL}
+
+In \textbf{reinforcement learning}, our setup is as follows.
+If the policy, at state $s_t$, performs some action $a_t$,
+then it receives a \emph{reward} denoted $r_t$ (possibly random).
+The goal is to maximize the total reward
+over the lifetime of the policy.
+
+\begin{remark}
+    Unlike with behavior cloning,
+    the policy is \emph{not} told which actions are
+    ``right'' or ``wrong''.
+\end{remark}
+
+There are many things that make RL more complicated than behavior cloning.
+\begin{itemize}
+    \item There is no ``correct'' or ``incorrect'' action;
+    there is no specified behavior to clone.
+    \item The value $r_t$ is not enough
+    to determine whether action $a_t$ was good;
+    rather, one should somehow evaluate the state-action pair $(s_t, a_t)$
+    based on all consequential rewards $\{r_t, r_{t + 1}, r_{t + 2}, \dots\}$.
+\end{itemize}
+RL, however, is preferred over behavior cloning in certain circumstances
+for the following reasons.
+\begin{itemize}
+    \item Supervised training data for behavior cloning is hard to produce.
+    \item The DAgger problem exists, and DAgger doesn't completely fix it.
+    \item Behavior cloning involves reproducing behavior;
+    reinforcement learning more generally involves learning good behaviors.
+\end{itemize}
+
+There are two approaches to defining
+the ``sum of rewards'' that we seek to optimize.
+\begin{itemize}
+    \item \textbf{Finite Horizon.}
+    Fix some $H$, and then seek a policy
+    (or collection of $H$ policies, one for each time step)
+    that maximizes the expected value of
+    $\sum_{t = 0}^{H - 1} r_t$.
+    \begin{itemize}
+        \item When there is only one policy used
+        across all $H$ timesteps, this is called
+        \textbf{receding finite horizon}.
+    \end{itemize}
+    \item \textbf{Infinite Horizon Discounted.}
+    Define some hyperparameter $\gamma \in [0, 1)$,
+    then seek a single policy that maximizes the expected value of
+    $\sum_{t = 0}^{\infty} \gamma^t r_t$.
+    \begin{itemize}
+        \item You can think of this as
+        the expected reward if, at every step,
+        the robot ``dies'' with probability $1 - \gamma$.
+    \end{itemize}
+\end{itemize}
+We'll focus on the \textbf{infinite horizon} case.
+
+\subsection{Q-Learning}
+
+Let's consider the following action-value function
+$Q^* \colon (s, a) \mapsto \textsc{Value}$,
+which describes the greatest possible expected reward
+that can result from starting at state $s$, performing action $a$,
+and then proceeding with some policy $\pi$.
+\[
+Q^*(s, a) := \max_{\pi}
+\mathbb{E}\left[
+    \sum_{t = 0}^{\infty} \gamma^t r_t
+    \middle| s_0 = s, a_0 = a
+\right].
+\]
+Notice that if we know $Q^*(s, a)$ for all $(s, a)$,
+then we know the optimal policy.
+\[
+\pi^*(s) = \argmax_a Q^*(s, a).
+\]
+So the goal is to be able to estimate the values of $Q^*(s, a)$.
+The key is the following observation:
+\[
+Q^*(s, a) = R(s, a) +
+\gamma \cdot \mathbb{E}\left[
+    \max_{a'} Q^*(s', a')
+\right] ~~~ \text{ where performing action } a
+\text{ at state } s \text{ results in state } s'.
+\]
+(Here, $R(s, a)$ is the expected reward
+for performing action $a$ at state $s$.)
+
+This inspires the following approach for doing RL
+(or equivalently, for estimating $Q^*(s, a)$
+for all $(s, a)$ pairs).
+\begin{quote}
+    Initialize $Q^*(s, a)$ to be zero for all $(s, a)$.
+
+    Start at some initial state $s$.
+    Pick an action $a$ according to the optimal policy
+    $a = \argmax_a Q^*(s, a)$\dots
+    except introducing $\epsilon$-greediness
+    by having an $\epsilon$ probability that the action $a$
+    is just randomly picked among all other actions.
+
+    Then, simply \emph{update} the current estimate for $Q^*(s, a)$
+    to be:
+    \[
+    Q^*(s, a) \leftarrow
+    (1 - \alpha) \cdot Q^*(s, a) +
+    \alpha \cdot \left(
+        r + \gamma \cdot \max_{a' \in A} Q^*(s', a')
+    \right),
+    \]
+    with notation as before.
+    The hyperparameter $\alpha \in (0, 1)$ is a learning rate;
+    it indicates how willing we are to update our estimates for $Q^*$.
+
+    Perhaps a more informative form of the update above is as follows:
+    \[
+    Q^*(s, a) \leftarrow Q^*(s, a) +
+    \alpha \cdot \left(
+        \left[r + \gamma \cdot \max_{a' \in A} Q^*(s', a')\right]
+        - Q^*(s, a)
+    \right) ~~~ (\bigstar)
+    \]
+
+    Then, repeat the process, with the new state $s'$ being
+    the state that results from performing action $a$ from state $s$.
+\end{quote}
+
+In robotics, though, the set of states is likely not discrete.
+So instead of viewing $Q^*(s, a)$ like an array,
+we'll view it as a neural network that takes in some input $s$,
+has some weights $\theta$,
+and outputs a vector $Q_{\theta}(s, \cdot)$.
+
+Then instead, our updates look like this
+(inspired by the $(\bigstar)$ version of the update from earlier):
+\[
+y = r + \gamma \cdot \max_{a' \in A} Q_{\overline{\theta}}(s', a')
+~~~ \parallel ~~~
+\delta = y - Q_{\theta}(s, a)
+~~~ \parallel ~~~
+\theta \leftarrow \theta + \alpha \cdot \delta \cdot
+\nabla_{\theta} Q_{\theta}(s, a)
+\]
+In the above, $\overline{\theta}$ are the weights of a target network,
+frozen for a while and periodically copied from $\theta$.
+
+Again, there are more challenges---it's really hard to compute
+$\max_{a' \in A} Q_{\overline{\theta}}(s', a')$
+when actions are continuous.  We'll talk about fixes for this later.
+
+\begin{remark}
+    Notice that Q-Learning, as described above, is \textbf{off-policy}.
+    This means that we can perform learning
+    (i.e., improve our estimate of $Q^*$)
+    even using replay buffers or data collected by
+    policies other than our ``current optimal policy''.
+
+    This is because Q-Learning
+    updates $Q^*(s, a)$ by simply assuming that
+    the rewards earned after action $a$
+    can be approximated by $\max_{a' \in A} Q^*(s', a')$.
+
+    An alternative thing one might do
+    is to train a policy $\pi$ in parallel with $Q^*(s, a)$,
+    and then replace the $\max_{a' \in A} Q^*(s', a')$ term
+    with $\mathbb{E}_{\pi}[Q^*(s', a')]$---that is,
+    the expected reward that the policy $\pi$
+    is estimated to earn starting from state $s'$ onward.
+    This alternative approach is \textbf{on-policy},
+    and it is called \textbf{SARSA}.
+
+    Finally, note that the way we pick actions $a$
+    from a starting state $s$ during training
+    differs from how our deployed policy $\pi$
+    picks actions $a$ from a starting state $s$.
+    The difference is that we include $\epsilon$-greediness
+    during training, but we make $\pi$ deterministic
+    when we deploy it (i.e., $\pi(s) := \argmax_a Q^*(s, a)$).
+\end{remark}
+
+\subsection{Evaluating Fixed (Stochastic) Policies}
+
+Now suppose we have some fixed policy $\pi$ that we've achieved
+through some training (say, through Q-learning).
+How can we evaluate the expected reward of $\pi$ then?
+
+For standard Q-learning, the policy $\pi$ that we return
+is deterministic.  But more generally, we might be interested in
+\textbf{stochastic policies}---policies that
+assign a probability distribution to
+the set of possible actions.
+This suggests defining a quantity like so:
+\[
+V^\pi(s_0) := \mathbb{E}_{\pi}\left[
+    \sum_{t = 0}^{\infty} \gamma^t r_t
+\right].
+\]
+Unlike $Q^*$, this function indicates
+the expected reward for the fixed policy $\pi$,
+rather than the greatest possible expected reward
+across all possible policies.
+
+We now discuss strategies for computing $V^{\pi}$.
+
+\textbf{Monte Carlo.}
+Just run $\pi$ (i.e., perform a rollout),
+then compute the discounted reward $g_t$
+earned from step $t$ onward.
+Then, update the estimate $V^{\pi}(s_t)$ accordingly:
+\[
+V^{\pi}(s_t) \leftarrow V^{\pi}(s_t) + \alpha \cdot \left(
+    g_t - V^{\pi}(s_t)
+\right).
+\]
+Repeat this updating process multiple times across many, many rollouts.
+
+\textbf{Temporal Difference.}
+Instead, inspired by our Q-learning approach,
+we update $V^{\pi}(s_t)$ like so:
+\[
+y_t = r_t + \gamma \cdot V^{\pi}(s_{t + 1})
+~~~ \parallel ~~~
+V^{\pi}(s_t) \leftarrow V^{\pi}(s_t)
++ \alpha \cdot (y_t - V^{\pi}(s_t))
+\]
+Note the bootstrapping here: we're using
+$V^{\pi}(s_{t + 1})$ to update $V^{\pi}(s_t)$,
+even though both are perhaps unreliable estimates.
+
+When the state space is larger,
+we use a neural network $V_{\phi}^{\pi}(s)$,
+where $\phi$ consists of the parameters of the neural network.
+\[
+\phi \leftarrow \phi + \alpha \cdot \left(
+    y_t - V_{\phi}^{\pi}(s_t)
+\right) \nabla_{\phi} V_{\phi}^{\pi}(s_t).
+\]
+In the above, $y_t = g_t$ for Monte Carlo,
+and $y_t = r_t + \gamma \cdot V_{\phi}^{\pi}(s_{t + 1})$
+for temporal difference (TD).
+The only difference between the two
+is the choice of $y_t$, really.
+
+\subsection{Policy Gradients: With Model Derivatives}
+
+Let's go back to discussing how we train policies.
+Ditch the whole $Q^*$ thing.
+Let's instead be much more direct:
+consider some set of policies $\{\pi_{\theta}\}$,
+and then just perform gradient ascent directly on $\theta$
+to maximize the expected reward of policy $\pi_{\theta}$.
+
+Given a policy $\pi_{\theta}$, 
+we can pick some start state $s_0$
+from a distribution $p_0$,
+then roll out $\pi_{\theta}$ for $H$ steps
+to find a trajectory:
+\[ \tau = (s_0, a_0, r_0, s_1, a_1, r_1,
+\dots, s_{H - 1}, a_{H - 1}, r_{H - 1}, s_H). \]
+We make a simplifying assumption:
+say that all states, actions, and rewards
+are one-dimensional scalars (or multi-dimensional vectors,
+if you want to introduce $a^{\top}b$'s everywhere).
+Then it turns out one can compute the policy gradient
+using a backprop-flavored algorithm, like so:
+\begin{center}
+    \frame{\includegraphics[width=0.4\textwidth]{lecture-10/policy-gradient.png}}
+\end{center}
+Adding the $\gamma^i \frac{dr_i}{d\theta}$ across all $i$
+yields $g = \nabla_{\theta} R(\tau)$.
+Then we just update $\theta \leftarrow \theta + \alpha g$
+(where $\alpha$ is some hyperparameter learning rate).
+Repeat this many times (starting from the start state $s_0 \sim p_0$)
+to train the policy.
+
+However, this only works if we have access to the following:
+\begin{itemize}
+    \item A \emph{simulator} $s_{i + 1} = f(s_i, a_i)$ that tells us
+    precisely what state we land in
+    after taking a certain action
+    from a given state, along with $\partial_s f$ and $\partial_a f$.
+    \item The \emph{reward function}, in full detail---not
+    just ``What reward does the state-action pair $(s, a)$ receive?'',
+    but more generally, ``What are $\partial_s R(s_i, a_i)$
+    and $\partial_a R(s_i, a_i)$ equal to?''
+\end{itemize}
+If we don't have access to the reward function,
+we can still estimate the gradient
+by nudging individual parameters of $\theta$ one at a time
+and computing the finite difference to get
+a first-order estimate of the gradient.
+
+\subsection{Policy Gradients: REINFORCE}
+
+Let's say we \emph{don't} have access to
+the derivatives of the model's reward function.
+In particular, let's say that
+the only thing we wish to take the derivative of with respect to $\theta$
+is the policy's probability distribution.
+
+\begin{remark}
+    For now, let's say that the action space is discrete;
+    that is, the policy is determined by a collection of probabilities
+    $\pi_{\theta}(a \mid s)$ for a discrete set $A$ of actions $a$.
+    If we want the action space to be continuous,
+    then we only need to replace some summations with integrals
+    in the derivation below.
+\end{remark}
+
+Instead, all we have is a function $R(\tau)$
+that takes in trajectories and outputs their
+\emph{finite horizon} (for simplicity) reward.
+\[
+R(\tau) := \sum_{t = 0}^{H - 1} \gamma^t r_t.
+\]
+
+\begin{remark}
+    Some notes on determinism.
+
+    Say the current state is $s$,
+    and the policy chooses to perform action $a$.
+    Then the next state $s'$ is \emph{not} deterministic---it
+    may have some probability distribution.
+    Furthermore, the reward $r$ is \emph{not}
+    a deterministic function of $(s, a)$---it
+    may have some probability distribution.
+
+    But $\tau$ is the collection of all states, actions, and rewards.
+    So the function $R(\tau)$ is deterministic;
+    it works by just reading in only the entries of the tuple
+    that correspond to the rewards, and taking a weighted sum.
+\end{remark}
+
+The thing we wish to maximize is $J(\theta)$ defined like so:
+\[
+J(\theta) = \mathbb{E}_{\theta}[R(\tau)]
+= \sum_{\tau} p_{\theta}(\tau) R(\tau).
+\]
+This is not easy to take the gradient of,
+because $p_{\theta}(\tau)$ factors in information about the world
+(e.g., the policy knows what action $a$ it will take at state $s$,
+but only the world knows what the distribution of states $s'$ is
+given this state-action pair).
+And so the gradient of the above, as written,
+seems to involve a gradient of some world model.
+
+It turns out, however, that there's a clever trick
+to avoid all of this!
+\[
+\nabla_{\theta} J(\theta)
+= \sum_{\tau} \nabla_{\theta} p_{\theta}(\tau) R(\tau)
+= \sum_{\tau} p_{\theta}(\tau) \cdot \left[
+    R(\tau) \nabla_{\theta} \log p_{\theta}(\tau)
+\right]
+= \mathbb{E}_{\theta}\left[
+    R(\tau) \nabla_{\theta} \log p_{\theta}(\tau)
+\right].
+\]
+This is an expectation, so
+it suffices to \emph{estimate} the expectation
+by \emph{sampling} many trajectories $\tau$
+and compute $R(\tau) \nabla_{\theta} \log p_{\theta}(\tau)$
+for each such $\tau$.
+But we're not done yet---we can't compute
+$\nabla_{\theta} \log p_{\theta}(\tau)$, since that
+\emph{still} involves model derivatives\dots
+
+\dots or maybe it doesn't!
+Notice what happens as a result of the logarithm:
+all of the model-dependent factors
+become constants independent of $\theta$
+and vanish when taking the gradient!
+\begin{align*}
+& \log p_{\theta}(\tau)
+= \log p_0(s_0) + \sum_{t = 0}^{H - 1} \left(
+    \log \pi_{\theta}(a_t \mid s_t) +
+    \log P(s_{t + 1}, r_t \mid s_t, a_t)
+\right) \\
+\implies ~ & \nabla_{\theta} \log p_{\theta}(\tau)
+= \sum_{t = 0}^{H - 1} \nabla_{\theta}
+\log \pi_{\theta}(a_t \mid s_t).
+\end{align*}
+And this only involves derivatives of the policy,
+which \emph{are} computable (for some parametrization of policies).
+
+In summary, what we do is run $N$ trajectories $\tau^{(i)}$,
+and across all trajectories, compute an estimate $\hat{g}$
+of the gradient $\nabla_{\theta} J(\theta)$.
+\[
+\hat{g} = \frac{1}{N} \sum_{i = 1}^N
+R(\tau^{(i)}) \sum_{t = 0}^{H - 1}
+\nabla_{\theta} \log \pi_{\theta}(a_t^{(i)} \mid s_t^{(i)})
+\]
+And, as usual, update $\theta \leftarrow \theta + \alpha \cdot \hat{g}$.
+
+\begin{remark}
+    This is an \textbf{on-policy} training approach,
+    because the updates to the policy $\pi$
+    depend directly on trajectories $\tau$
+    produced by the policy $\pi$.
+\end{remark}
+
+Note that the terms
+$\nabla_{\theta} \log \pi_{\theta}(a_t \mid s_t)$
+are called the \textbf{score}.
+More detail can be found in
+\href{/18.650/lectures/11/}{18.650 Notes},
+but the main bit of intuition to know
+is that this term is positive if
+$(a_t \mid s_t)$ would be better explained
+if $\theta$ were increased, and vice versa.
+You also need to know that
+the expected value of the score,
+across all $a_t$ (distributed according to $\pi$),
+is always exactly zero;
+this will be used in the next section.
+
+\subsection{REINFORCE with Baseline}
+
+The issue is that $\hat{g}$ has huge asymptotic variance.
+It would be nice if we could replace $R(\tau^{(i)})$
+with a less turbulent measurement.
+
+We can decrease turbulence of $R(\tau^{(i)})$
+by subtracting some baseline $b_{\phi}(s_t, t)$
+that should ideally be somewhat close to the expected reward
+that would be achieved by starting at $s_t$ at time step $t$.
+Note that the ``reward'', starting at time step $t$,
+looks a little different because we are not starting at time step $0$.
+\[
+    g_t = \sum_{k = t}^{H - 1} \gamma^{k - t} r_k.
+\]
+This is called the \textbf{return to go}.
+That aside, the point is that we now estimate:
+\[
+\hat{g} = \frac{1}{N} \sum_{i = 1}^N \sum_{t = 0}^{H - 1}
+\gamma^t \cdot \left[
+    g_t^{(i)} - b_{\phi}(s_t^{(i)}, t)
+\right] \cdot \nabla_{\theta} \log \pi_{\theta}\left(
+    a_t^{(i)} \mid s_t^{(i)}
+\right).
+\]
+Here, $\phi$ denotes the parameters that define the baseline.
+But the baseline $b_{\phi}$ is generally pretty obvious---it
+should just be the $V^{\pi}(s_t)$ function from earlier,
+which can be computed via Monte Carlo (or Temporal Difference),
+as discussed earlier.
+
+The reason why we can just subtract
+a constant-term baseline $b_{\phi}(s_t^{(i)}, t)$
+is that the expected value of the score is zero,
+so $\mathbb{E}[b_{\phi}(s_t, t) \cdot \nabla_{\theta} \log \pi_{\theta}(a_t \mid s_t)]$
+is an addition of zero.
+So this works, and it decreases variance.
+
+Importantly, the baseline must be an estimate
+\emph{before} seeing the outcome of the current batch,
+or else dependencies are introduced
+that make the above logic invalid.
+
+\subsection{PPO (REINFORCE with Baseline and Clipping)}
+
+We now introduce \textbf{Proximal Policy Optimization (PPO)}.
+The issue with REINFORCE so far
+is that each rollout can only be used up until
+the policy parameters get updated.
+
+The \textbf{advantage} of taking action $a$ at state $s$ is:
+\[
+A^{\pi}(s, a) := Q^{\pi}(s, a) - V^{\pi}(s),
+\]
+which is just how much better action $a$ is
+than the policy's average choice at state $s$.
+One can estimate the advantage like so:
+\[
+\widehat{\mathrm{adv}}_t = g_t - V_{\phi}(s_t).
+\]
+The whole ``advantage'' thing is just
+the baseline stuff from before, restated.
+The point now, though, is that
+we can use some rollout under a policy $\pi_{\mathrm{old}}$
+in order to make an update that looks like this:
+\[
+\theta \leftarrow \theta + \alpha \cdot \gamma^t \cdot
+\nabla_{\theta} \left[ \rho_t(\theta) \widehat{\mathrm{adv}}_t \right].
+\]
+Importantly, since $\theta \neq \theta_{\mathrm{old}}$,
+we need to select the weight $\rho_t(\theta)$
+based on how similar $\theta$ and $\theta_{\mathrm{old}}$ are:
+\[
+\rho_t(\theta) := \frac{\pi_{\theta}(a_t \mid s_t)}{
+    \pi_{\theta_{\mathrm{old}}}(a_t \mid s_t)
+}.
+\]
+This looks like it involves model derivatives,
+but similar to how REINFORCE gets around model derivatives,
+a similar approach can be used to empirically estimate the gradient here
+using only policy derivatives.
+
+If $\theta$ and $\theta_{\mathrm{old}}$ are \emph{too} different,
+though, then no $\rho_t(\theta)$ can compensate for their differences;
+for example, it could be that $\theta$ simply
+encounters states completely different than $\theta_{\mathrm{old}}$,
+which would be problematic.
+So the thing that PPO aims to maximize
+looks instead like a \emph{clipped} value:
+\[
+L_{\mathrm{clip}}(\theta) := \hat{\mathbb{E}}_{\theta_{\mathrm{old}}}
+\left[
+    \sum_t \gamma^t \ell_t(\theta)
+\right] ~ \text{ where } ~
+\ell_t(\theta) := \min\left(
+    \rho_t(\theta) \widehat{\mathrm{adv}}_t,
+    \mathrm{clip}(\rho_t(\theta), (1 - \epsilon, 1 + \epsilon))
+    \widehat{\mathrm{adv}}_t
+\right).
+\]
+Basically, clipping limits the incentive
+for large changes to $\theta$ (but it does not
+provide a hard bound on the size of the update).
+
+You can also use \textbf{Generalized Advantage Estimation (GAE)}
+if you want to estimate $\widehat{\mathrm{adv}}_t$
+without having to wait until the end of the trajectory
+and compute $g_t$.
+
+\subsection{(And More)}
+
+There's more content in this class,
+but the final midterm of the class is over now.
+The end.
+
+\end{document}

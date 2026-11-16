@@ -10,5 +10,5 @@ export interface TocPart {
 
 export const TOC_PARTS: TocPart[] = [
   { title: "Midterm I", from: 1, to: 7 },
-  { title: "Midterm II", from: 8, to: 15 },
+  { title: "Midterm II", from: 8, to: 11 },
 ];
