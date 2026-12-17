@@ -91,7 +91,7 @@ export const COURSES: Course[] = [
     subtitle: "Deep Learning",
     semester: "🍂 Fall 2026",
     summary: `
-      Notes (partially) taken through Lecture 14 of 24.
+      Terrible notes for a terrible class.
     `,
   },
   {

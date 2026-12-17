@@ -1,0 +1,227 @@
+\lecture{100}
+\title{Final Exam Review}
+
+\begin{document}
+
+\subsection{Lecture 15: VAE and GAN}
+
+Consider the following architecture for a model.
+\begin{enumerate}
+    \item First, sample a \textbf{latent variable} $z \in \mathbb{R}^k$ from
+    some prior distribution $p(z)$, typically $\mathcal{N}(0, I)$.
+    \item Then, pass $z \in \mathbb{R}^k$ through
+    a nondeterministic generator $\mathbb{R}^k \to \mathbb{R}^n$
+    with parameters $\theta$, which defines
+    a distribution $p_{\theta}(x \mid z)$.
+\end{enumerate}
+Our goal is to have $p_{\theta}(x) \approx p_{\mathrm{data}}(x)$;
+equivalently, we want $\theta$ to be the \textbf{maximum likelihood estimator};
+that is, the value of $\theta$ for which
+$\mathbb{E}_{x \sim p_{\mathrm{data}}} \log p_{\theta}(x)$ is maximized.
+
+The challenge is that estimating $\mathbb{E}_{x \sim p_{\mathrm{data}}}
+\log p_{\theta}(x)$ is really hard, because
+\[
+p_{\theta}(x) = \int p_{\theta}(x \mid z) p(z) \, \mathrm{d}z.
+\]
+This would be estimated via Monte Carlo sampling of $z$.
+But this requires too many samples, especially because
+there is no closed form and almost all $z$ contribute nothing
+for any fixed value of $x$.
+
+The trick is to pick an \textbf{auxiliary distribution} $q(z)$
+over the latents, likely distinct from $p(z)$.
+Then one can write $\log p_{\theta}(x)$ like so:
+\[
+\log p_{\theta}(x) = \int q(z) \log p_{\theta}(x) \, \mathrm{d}z
+= (\text{ \dots some computations later \dots })
+= \underbrace{
+    \mathbb{E}_{z \sim q} \left[
+        \log p_{\theta}(x \mid z)
+    \right]
+    - D_{\mathrm{KL}}\left(
+        q(z) \parallel p(z)
+    \right)
+}_{\mathrm{ELBO}} + \underbrace{
+    D_{\mathrm{KL}}(q(z) \parallel p_{\theta}(z \mid x))
+}_{\geq 0}.
+\]
+The terms in the ELBO are fairly tractable.
+\begin{enumerate}
+    \item The first term can be computed via sampling more easily
+    if one picks $q(z)$ smartly.
+    \item The second term is just computable,
+    because we know $q(z)$ and $p(z)$.
+\end{enumerate}
+Meanwhile, the final term is hard to compute---but
+because it's nonnegative, we know that the ELBO is a computable lower bound.
+
+A \textbf{VAE} makes two choices in the ELBO.
+\begin{enumerate}
+    \item The auxiliary latent distribution $q(z)$
+    is now an \textbf{encoder} $q_{\phi}(z \mid x)$.
+    It's a distribution over latents that
+    depends on the input $x$, where the dependency
+    is given by a network with parameters $\phi$.
+    \item The prior $p(z)$ is fixed and known to be
+    $\mathcal{N}(0, I)$.
+\end{enumerate}
+
+And so the loss looks like the negative ELBO, which is:
+\[
+\mathcal L_{\theta,\phi}(x) = \underbrace{-\,\mathbb{E}_{z \sim q_\phi(z\mid x)}\big[\log p_\theta(x \mid z)\big]}_{\text{reconstruction loss}} \;+\; \underbrace{D_{\mathrm{KL}}\big(q_\phi(z \mid x) \,\|\, p(z)\big)}_{\text{regularization loss}}
+\]
+Notice how the loss is a function of both $\phi$ and $\theta$.
+
+Here's how we compute the reconstruction loss.
+\begin{enumerate}
+    \item Take just \emph{one} Monte Carlo sample
+    $z \sim q_{\phi}(z \mid x)$.
+    \item Run the decoder network to arrive at $x' := g_{\theta}(z)$.
+    \item If we model $p_{\theta}(x \mid z) = \mathcal{N}(x', \sigma_0^2 I)$,
+    then the negative log-likelihood loss is
+    $\frac{1}{2\sigma_0^2}\|x' - x\|^2$ (plus a constant).
+\end{enumerate}
+Intuitively, the reconstruction loss
+pushes the encoder $q_{\phi}(z \mid x)$ to give
+different inputs $x$ distinguishable codes $z$.
+
+Meanwhile, the regularization loss
+just ensures that our encoder $q_{\phi}(z \mid x)$
+never produces a latent distribution $q(z)$
+that is too far away from the true latent distribution
+$\mathcal{N}(0, I)$.
+
+However, computing the loss in this form
+requires sampling $z \sim q_{\phi}(z \mid x) = \mathcal{N}(\mu, \sigma^2)$,
+and sampling is not a differentiable operation,
+making backpropagation difficult.
+The fix is to rewrite $z$ like so:
+\[
+\epsilon \sim \mathcal{N}(0, I) ~ \implies ~
+z = \mu + \sigma \odot \epsilon.
+\]
+This way, $z \sim \mathcal{N}(\mu, \sigma^2)$,
+but now we can compute the gradients
+$\frac{\partial z}{\partial \mu} = 1$
+and $\frac{\partial z}{\partial \sigma} = \epsilon$.
+
+More generally, a $\beta$-VAE multiplies the regularizer term
+by some weight $\beta$; so $\beta = 1$ is the standard VAE.
+Consequently, a $\beta$-VAE with very small $\beta$
+would be good for a \textbf{tokenizer}---something that
+encodes things in large spaces to things in smaller spaces,
+with little regard for how the distribution within the small space looks.
+
+\textbf{Now something completely different: GANs.}
+The architecture intends to produce a distribution $p_g$
+that matches a true distribution $p_{\mathrm{data}}$.
+It does so as follows:
+\begin{itemize}
+    \item The distribution $p_g$ is produced by
+    passing noise $z \sim p_z$ through
+    a \emph{deterministic} \textbf{generator} $G(z)$.
+    \item The generator $G(z)$ is evaluated
+    with a \textbf{discriminator} $D(x) \in (0, 1)$
+    that returns an estimate that $x$ came from $p_{\mathrm{data}}$.
+\end{itemize}
+The goal is to train the discriminator $D$ to be accurate,
+then train the generator $G$ to trick the discriminator.
+Our loss therefore looks like this.
+\[
+\min_G \max_D \; \mathcal L(D, G) = \mathbb{E}_{x \sim p_{\text{data}}}\big[\log D(x)\big] + \mathbb{E}_{z \sim p_z}\big[\log\big(1 - D(G(z))\big)\big].
+\]
+Training is performed via two alternating steps.
+\begin{itemize}
+    \item \textbf{D-Step.}
+    Fix the generator and optimize over $D$.
+    Notice how when training $D$,
+    we seek to \emph{maximize the loss}.
+    \item \textbf{G-Step.}
+    Fix $D$, then minimize the loss over $G$.
+    This only depends on the second term
+    $\mathbb{E}_{z \sim p_z} \left[
+        \log \left(
+            1 - D(G(z))
+        \right)
+    \right]$.
+    
+    However, in practice,
+    the value we actually optimize is
+    $\mathbb{E}_{z \sim p_z} \left[
+        - \log D(G(z))
+    \right]$, because this function's gradient
+    does not go to zero when $D(G(z)) \approx 0$.
+    The original loss \textbf{saturates} when
+    the discriminator is winning,
+    but this new loss does not.
+\end{itemize}
+
+It turns out that in the D-Step,
+the result of optimizing over $D$ is to take:
+\[
+D^*(x) = \frac{p_{\mathrm{data}}(x)}{
+    p_{\mathrm{data}}(x) + p_{\mathrm{g}}(x)
+}.
+\]
+In the G-Step, it turns out that given an optimal discriminator,
+the generator minimizes a divergence between $p_g$ and $p_{\mathrm{data}}$,
+with global minimum at $p_g = p_{\mathrm{data}}$.
+
+\subsection{Lecture 16: Diffusion and Flow Matching}
+
+In the forward step, a diffusion model
+begins with some $x_0 \sim p_{\mathrm{data}}$
+and adds noise in the following manner:
+\[
+q(x_t \mid x_{t - 1}) =
+\mathcal{N}(\sqrt{\alpha_t} x_{t - 1}, \beta_t I)
+~ \text{ where } \alpha_t + \beta_t = 1.
+\]
+Equivalently, $x_t = \sqrt{\alpha_t} x_{t - 1}
++ \sqrt{\beta_t} \epsilon_t$ with $\epsilon_t \sim \mathcal{N}(0, I)$.
+More equivalently, we have:
+\[
+x_t = a_t x_0 + b_t \epsilon
+~ \text{ where } ~
+a_t = \sqrt{\overline{\alpha_t}}
+= \sqrt{\prod_{s = 1}^t \alpha_s}
+~ \text{ and }
+a_t^2 + b_t^2 = 1.
+\]
+In order to sample from $p_{\mathrm{data}}$,
+the idea is to run backwards, starting at
+$x_T \sim \mathcal{N}(0, I)$.
+
+In truth, the distribution of $x_{t - 1}$ should look like this:
+\[
+q(x_{t - 1} \mid x_t, x_0)
+= \mathcal{N}(x_{t - 1} \mid
+\mu_t(x_t, x_0), \sigma_t^2 I),
+\]
+where $\mu_t(x_t, x_0)$ is a linear combination of $x_t$ and $x_0$.
+
+Since $x_0$ is unknown,
+it suffices to predict the noise
+$\epsilon_{\theta}(x_t, t)$,
+as the relationship $x_t = a_tx_0 + b_t \epsilon$
+then can be used to derive an estimate for $x_0$ from there.
+So our diffusion training loss is given by:
+\[
+\mathbb{E}_{x_0, t, \epsilon}\left[
+    w_t \left\|
+        \epsilon_{\theta}(a_tx_0 + b_t\epsilon, t) - \epsilon
+    \right\|^2
+\right]
+\]
+I'm going to hope the details aren't relevant.
+The idea is that $\epsilon_{\theta}$ is the thing that gets trained,
+and given a model $\epsilon_{\theta}$,
+one can derive a reverse process.
+
+\textbf{Now for something different: Flow Matching.}
+And then I realized that studying for this final is a waste of time,
+so I stopped.  It turns out that nothing beyond VAE
+ever ended up getting tested on the final anyway.
+
+\end{document}
