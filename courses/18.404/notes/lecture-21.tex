@@ -1,0 +1,120 @@
+\lecture{21}
+\title{Provable Intractability, Oracles}
+
+\begin{document}
+
+\textbf{Definition.}
+Say that a language $B$ is \textbf{EXPSPACE-complete}
+if $B \in \mathrm{EXPSPACE}$ and, for all $A \in \mathrm{EXPSPACE}$,
+we have $A \leq_p B$.
+
+Note that if $B$ is $\mathrm{EXPSPACE}$-complete,
+then $B \not \in \mathrm{PSPACE}$, because otherwise we would have
+$\mathrm{PSPACE} = \mathrm{EXPSPACE}$, contradicting our hierarchy theorems.
+
+\begin{theorem}{$\mathrm{EQ}_{\mathrm{REX}\uparrow}$}
+    Say a ``regular expression with exponentiation''
+    is a regular expression that may include subexpressions of the form $B^i$
+    (with $i$ expressed in binary).  Consider the language:
+    \[ \mathrm{EQ}_{\mathrm{REX}\uparrow} := \{
+        \langle R_1, R_2 \rangle \mid R_1, R_2 \text{ are regular expressions }
+        \text{with exponentiation such that } L(R_1) = L(R_2)
+    \}. \]
+    Then $\mathrm{EQ}_{\mathrm{REX}\uparrow}$ is
+    $\mathrm{EXPSPACE}$-complete.
+\end{theorem}
+
+\begin{proof}
+    It is not hard to show $\mathrm{EQ}_{\mathrm{REX}\uparrow}$
+    is in $\mathrm{EXPSPACE}$; one can just
+    replace every $\str{X}^k$ with $\str{X}\str{X}\dots\str{X}$,
+    which produces exponentially long regular expressions.
+    Then convert both to NFAs and run a polynomial-space decider
+    for $\mathrm{EQ}_{\mathrm{NFA}}$, say.
+
+    To show EXPSPACE-hardness, we show any language $A \in \mathrm{EXPSPACE}$
+    with decider $M$ can reduce to $\mathrm{EQ}_{\mathrm{REX}\uparrow}$.
+    Given $w$, we define exponential expressions $R_1$ and $R_2$ like so:
+    \begin{itemize}
+        \item Take $R_1$ to be $\Delta^*$; that is,
+        all possible strings of symbols used in computation histories
+        (with no regard for legality).
+        \item Take $R_2$ to be all strings
+        that are not rejecting computation histories of $M$ on $w$.
+    \end{itemize}
+    One can check that $R_2$ is expressible using exponential expressions,
+    but we omit the details here. ~ $\blacksquare$
+\end{proof}
+
+The immediate consequence of this, then,
+is that $\mathrm{EQ}_{\mathrm{REX}\uparrow}$
+cannot have a polynomial-space decider.
+
+\subsection{Oracles}
+
+\textbf{Definition.}
+An \textbf{oracle TM} $M^A$ is a modified TM
+that may query an oracle for $A$ in a single computation step.
+Let $\mathrm{P}^A$ and $\mathrm{NP}^A$
+denote modifications of $\mathrm{P}$ and $\mathrm{NP}$
+on Turing machines that can use oracle $A$.
+
+\begin{theorem}{$\mathrm{P}^A \neq \mathrm{NP}^A$}
+    There exists an oracle $A$ such that
+    $\mathrm{P}^A \neq \mathrm{NP}^A$.
+\end{theorem}
+
+\begin{proof}
+    We'll construct an oracle $A$ such that
+    the language $L_A := \{w \mid \exists x \in A \left[
+        |x| = |w|
+    \right]\}$ is in $\mathrm{NP}^A$
+    but is not in $\mathrm{P}^A$.
+    In fact, $L_A \in \mathrm{NP}^A$ is obvious via nondeterminism,
+    so it suffices to ensure $L_A \not \in \mathrm{P}^A$.
+
+    The idea is to enumerate the polynomial-time oracle Turing machines
+    $M_1, M_2, \dots$ (say $M_i$ runs in time $n^i$) and, for each such $M_i$,
+    update $A$ adversarially so that $M_i$
+    fails on input strings of length $n_i$.
+    This is actually easy to do.
+    \begin{itemize}
+        \item Run $M_i$ on $\str{1}^n$
+        for some $n$ larger than every string length so far,
+        with $2^n > n^i$.
+        \begin{itemize}
+            \item Answer every query to $A$
+            consistently with previous stages.
+            For strings $w$ not yet decided,
+            answer \textsc{No} and declare $w \not \in A$.
+        \end{itemize}
+        \item If $M_i$ accepts, put no strings of length $n$ into $A$.
+        \item If $M_i$ rejects, pick some
+        length-$n$ string $y$ that has not yet been queried
+        (guaranteed since $n^i < 2^n$), and put $y$ in $A$.
+    \end{itemize}
+    Performing this for all $M_i$
+    produces the adversarial oracle $A$ that we seek.
+    ~ $\blacksquare$
+\end{proof}
+
+Note, separately, the following observation.
+
+\begin{theorem}{$\mathrm{P}^B = \mathrm{NP}^B$}
+    There exists an oracle $B$ such that
+    $\mathrm{P}^B = \mathrm{NP}^B$.
+\end{theorem}
+
+\begin{proof}
+    This one is much simpler: just take $B = \mathrm{TQBF}$.
+    ~ $\blacksquare$
+\end{proof}
+
+The upshot of the above observation
+is that it suggests diagonalization \emph{cannot} prove
+$\mathrm{P} \neq \mathrm{NP}$, because
+any such diagonalization argument would also demonstrate that
+$\mathrm{P}^B \neq \mathrm{NP}^B$ for any oracle $B$,
+which is untrue.
+
+\end{document}

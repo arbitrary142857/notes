@@ -1,0 +1,236 @@
+/* Site-wide foundations: scale, fonts, body text, math, links, figures, audio, code. */
+:root {
+  /* Global sizing scale: multiplies every absolute length on the page
+     (root font size, body font size, gutters, rules). 1 is the unscaled
+     design; 0.8 renders at 100% browser zoom exactly as 1 did at 80%. */
+  --ui-scale: 0.8;
+
+  /* Body text face. Also used for \text{...} inside math, so prose set in a
+     formula matches prose set around it (customize here). */
+  --body-font: "TeX Gyre Termes", "Times New Roman", serif;
+
+
+  /* Lecture note page gutters (customize here). */
+  --lecture-page-padding-block: 2rem;
+  --lecture-page-padding-inline: 1.5rem;
+  /* Floor for left/right inset on narrow viewports; never closer than this. */
+  --lecture-page-padding-inline-min: 1.25rem;
+
+  /* Minimum rendered width for figures on narrow viewports (customize here).
+     Scaled by --ui-scale through the zoom on img.note-figure. */
+  --note-figure-min-width: 240px;
+
+  /* Audio player background (customize here). */
+  --note-audio-bg: #fff;
+  --note-audio-mobile-break: 41.6em; /* 52em * 0.8 */
+  --note-audio-mobile-width: 22em;
+}
+@font-face {
+  font-family: "TeX Gyre Termes";
+  src: url("/fonts/texgyretermes-regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "TeX Gyre Termes";
+  src: url("/fonts/texgyretermes-italic.otf") format("opentype");
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: "TeX Gyre Termes";
+  src: url("/fonts/texgyretermes-bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+}
+html {
+  /* Scales every rem-based length; percentage keeps the reader's own default. */
+  font-size: calc(100% * var(--ui-scale));
+}
+body {
+  background: var(--page-bg);
+  font-family: var(--body-font);
+  font-size: calc(14pt * var(--ui-scale));
+  line-height: 1.2;
+  margin: 0;
+  padding: 2rem 1.5rem;
+}
+body.lecture-page {
+  line-height: 1.5;
+  padding-top: calc(var(--lecture-page-padding-block) + var(--lecture-navbar-height, 0px));
+  padding-bottom: var(--lecture-page-padding-block);
+  padding-inline: max(var(--lecture-page-padding-inline-min), var(--lecture-page-padding-inline));
+  scroll-behavior: smooth;
+}
+@media (max-width: 28.8em) { /* match --lecture-nav-mobile-break above */
+  body.lecture-page {
+    /* Scale gutters with viewport width on phones; raise min to taste. */
+    --lecture-page-padding-inline-min: max(1.25rem, 5vw);
+  }
+}
+.katex {
+  font-size: 1em;
+}
+/* \text{...} and \textrm{...} are prose inside a formula, but KaTeX sets them
+   in its own Computer Modern, which reads as a different face from the body
+   text around it. \texttt and \textsf name a family on the span itself, so
+   they keep their mono and sans faces; \textit and \textbf only set style and
+   weight, so they pick up this face's italic and bold. Math proper (\mathrm
+   included) stays in KaTeX's fonts. */
+.katex .text,
+.katex .textrm {
+  font-family: var(--body-font);
+  /* KaTeX emits U+00A0 for every space in text mode, and Termes draws that a
+     third of an em wide against a quarter em for its ordinary word space, so
+     \text{...} came out spaced wider than the prose around it. U+00A0 counts
+     as a word separator, so word-spacing trims each one back to the prose
+     width; unlike rewriting the character, it keeps the leading and trailing
+     spaces that several notes rely on to hold \text{...} off adjacent math. */
+  word-spacing: calc(0.25em - 0.333em);
+}
+.katex-display {
+  max-width: 100%;
+}
+.keep-punct {
+  white-space: nowrap;
+}
+main {
+  max-width: 52em;
+  margin: 0 auto;
+  text-align: left;
+}
+nav.site-nav {
+  margin-bottom: 1.5em;
+  text-align: center;
+}
+nav.site-nav a {
+  color: inherit;
+  text-decoration: none;
+}
+nav.site-nav a:hover {
+  text-decoration: underline;
+  text-decoration-color: rgba(0, 0, 0, 0.35);
+  text-underline-offset: 0.15em;
+}
+a:link,
+a:visited {
+  color: #24536b;
+  text-decoration: underline;
+  text-decoration-color: rgba(36, 83, 107, 0.35);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-color: currentColor;
+}
+.center {
+  text-align: center;
+}
+img.note-figure {
+  /* Scales the image's intrinsic pixel size along with the rest of the page. */
+  zoom: var(--ui-scale);
+  display: block;
+  height: auto;
+  margin: 0.75em auto;
+  max-width: min(100%, 40em);
+}
+@media (max-width: 41.6em) {
+  img.note-figure {
+    min-width: min(var(--note-figure-min-width), 100%);
+  }
+}
+img.note-figure.framed {
+  box-shadow: 0 0 0 1px #000;
+}
+.note-audio-wrap {
+  display: block;
+  margin: 0.75em auto;
+  width: 100%;
+}
+audio.note-audio {
+  /* Scales the browser's built-in control chrome along with the rest of the page. */
+  zoom: var(--ui-scale);
+  display: block;
+  width: 100%;
+  box-shadow: 0 0 0 1px #000;
+  background-color: var(--note-audio-bg);
+}
+audio.note-audio::-webkit-media-controls-panel {
+  background-color: var(--note-audio-bg);
+}
+audio.note-audio::-webkit-media-controls-enclosure {
+  background-color: var(--note-audio-bg);
+}
+@media (max-width: 41.6em) { /* match --note-audio-mobile-break above */
+  .note-audio-wrap {
+    width: min(100%, var(--note-audio-mobile-width)) !important;
+    max-width: min(100%, var(--note-audio-mobile-width)) !important;
+  }
+  audio.note-audio {
+    box-shadow: none;
+    background-color: transparent;
+  }
+  audio.note-audio::-webkit-media-controls-panel,
+  audio.note-audio::-webkit-media-controls-enclosure {
+    background-color: transparent;
+  }
+}
+.small-caps,
+.katex .small-caps {
+  font-variant: small-caps;
+}
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+pre.verbatim {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  line-height: 1.45;
+  margin: 1em 0;
+  padding: 0.85em 1em;
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #e1e4e8;
+  border-radius: calc(6px * var(--ui-scale));
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+pre.verbatim code {
+  font-size: inherit;
+  background: none;
+  padding: 0;
+}
+code.verbatim-numbered {
+  display: block;
+  counter-reset: verbatim-line;
+}
+.verbatim-line {
+  display: block;
+  position: relative;
+  min-height: 1.45em;
+  padding-left: calc(var(--ln-digits) * 1ch + 1.2em);
+  counter-increment: verbatim-line;
+}
+.verbatim-line::before {
+  content: counter(verbatim-line);
+  position: absolute;
+  left: 0;
+  width: calc(var(--ln-digits) * 1ch);
+  text-align: right;
+  color: #959da5;
+  user-select: none;
+}
+code.verbatim-inline {
+  padding: 0.1em 0.35em;
+  background: #f6f8fa;
+  border: 1px solid #e1e4e8;
+  border-radius: calc(4px * var(--ui-scale));
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* No text-wrap: pretty here. Where it is implemented (Chrome, and WebKit as of
+   Safari 26) it buys a slightly better last line by ending earlier lines short,
+   and in a narrow column that reads as a broken line break: a line stops with a
+   third of its width unused while the next word sits below. Greedy wrapping
+   keeps every line as full as it can be. */

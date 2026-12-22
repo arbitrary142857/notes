@@ -1,0 +1,148 @@
+/* Lecture note body: environments, lists, boxes, headings. */
+section.env {
+  margin: 1em 0;
+}
+section.env .katex {
+  color: inherit;
+}
+section.env > p:first-child {
+  margin-top: 0;
+}
+blockquote.quote {
+  border-left: calc(3px * var(--ui-scale)) solid #ccc;
+  margin: 1em 0;
+  padding-left: 1em;
+}
+ul {
+  margin: 0.5em 0;
+  padding-left: 1.5em;
+}
+ol {
+  margin: 0.5em 0;
+  padding-left: 1.5em;
+}
+li > p {
+  margin: 0.25em 0;
+}
+ul.itemize-labeled,
+ol.enumerate-labeled {
+  list-style: none;
+  padding-left: 0;
+  margin: 0.5em 0;
+}
+ul.itemize-labeled > li.item-labeled,
+ol.enumerate-labeled > li.item-labeled {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.5em;
+  align-items: baseline;
+  margin: 0;
+}
+ul.itemize-labeled > li.item-labeled > .item-label,
+ol.enumerate-labeled > li.item-labeled > .item-label {
+  grid-column: 1;
+  white-space: nowrap;
+}
+ul.itemize-labeled > li.item-labeled > .item-body,
+ol.enumerate-labeled > li.item-labeled > .item-body {
+  grid-column: 2;
+  min-width: 0;
+}
+ul.itemize-labeled > li.item-labeled > .item-body > p:first-child,
+ol.enumerate-labeled > li.item-labeled > .item-body > p:first-child {
+  margin-top: 0;
+}
+ul.itemize-labeled > li.item-labeled > .item-body > p:last-child,
+ol.enumerate-labeled > li.item-labeled > .item-body > p:last-child {
+  margin-bottom: 0;
+}
+ul.itemize-labeled > li.item-labeled + li.item-labeled,
+ol.enumerate-labeled > li.item-labeled + li.item-labeled {
+  margin-top: 0.25em;
+}
+.boxed-text {
+  border: 1px solid #333;
+  margin: 0.9em auto;
+  padding: 0.55em 0.5em;
+  text-align: center;
+}
+.boxed-text p {
+  margin: 0.15em 0;
+}
+.boxed-text p:first-child {
+  margin-top: 0;
+}
+.boxed-text p:last-child {
+  margin-bottom: 0;
+}
+.vskip {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+.vskip-pull {
+  height: 0;
+}
+.circled {
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35em;
+  height: 1.35em;
+  padding: 0;
+  line-height: 1;
+  vertical-align: -0.125em;
+}
+hr {
+  border: none;
+  border-top: 1px solid #333;
+  margin: 1.5em 0;
+  width: min(100%, 24em);
+}
+header.lecture-header {
+  margin-bottom: 2.5em;
+  text-align: center;
+}
+header.lecture-header h1 {
+  font-size: 2em;
+  font-weight: 700;
+  margin: 0 0 0.25em;
+}
+header.lecture-header .lecture-title {
+  font-style: italic;
+  font-size: 1.25em;
+  margin: 0;
+}
+h2.heading-section {
+  font-size: 1.5em;
+  font-weight: 700;
+  margin: 2.25em 0 0.75em;
+}
+main > h2.heading-section:first-of-type {
+  margin-top: 1.5em;
+}
+h3.heading-subsection {
+  font-size: 1.3em;
+  font-weight: 700;
+  margin: 1.75em 0 0.6em;
+  scroll-margin-top: calc(var(--lecture-navbar-height, 1.5em) + 0.75em);
+}
+.subsection-marker {
+  font-weight: 700;
+}
+h4.heading-subsubsection {
+  font-size: 1em;
+  font-weight: 700;
+  margin: 1.25em 0 0.5em;
+}
+h1 {
+  font-size: 1.1em;
+  font-weight: 700;
+  margin: 0 0 1em;
+  text-align: center;
+}

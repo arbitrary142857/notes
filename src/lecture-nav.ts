@@ -1,4 +1,5 @@
 import { formatLectureLabel, lectureSlug, type NoteMeta } from "./notes.js";
+import { escapeHtml } from "./html.js";
 
 /** Customize lecture footer labels here. */
 export const LECTURE_NAV = {
@@ -104,12 +105,4 @@ ${numberLinks}
 ${nextHtml}
 </div>
 </nav>`;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }

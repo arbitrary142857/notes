@@ -1,5 +1,5 @@
 {
-  "watch": ["courses", "template.html", "favicon.svg", "src"],
-  "ext": "tex,html,ts,png,jpg,jpeg,webp,gif,svg",
+  "watch": ["courses", "template.html", "styles", "assets", "src"],
+  "ext": "tex,html,ts,css,js,png,jpg,jpeg,webp,gif,svg,wav,mp3,ogg,otf",
   "exec": "tsx src/build.ts"
 }

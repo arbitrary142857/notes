@@ -1,0 +1,153 @@
+/* Shared by several of this course's widgets; the build adds it to any of its
+   lecture pages that include a widget. */
+/* 3SAT-to-CLIQUE reduction: each clause's color ties its formula span to its triple in G. */
+.clq-box [data-c="0"] {
+  --clq-c: #7b4fa0;
+  --clq-bg: rgba(123, 79, 160, 0.1);
+}
+.clq-box [data-c="1"] {
+  --clq-c: #2b6cb0;
+  --clq-bg: rgba(43, 108, 176, 0.1);
+}
+.clq-box [data-c="2"] {
+  --clq-c: #3a9e4a;
+  --clq-bg: rgba(58, 158, 74, 0.1);
+}
+.clq-box [data-c="3"] {
+  --clq-c: #b26a00;
+  --clq-bg: rgba(178, 106, 0, 0.1);
+}
+.note-widget-box.clq-box {
+  padding: 0.85em 1.25em 1.25em;
+}
+.clq-formula {
+  margin-top: 0.6em;
+  font-family: var(--body-font);
+  font-size: 1.15em;
+  line-height: 1.5;
+  text-align: center;
+}
+.clq-clause {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  white-space: nowrap;
+}
+.clq-cl-body {
+  padding-bottom: 0.05em;
+  border-bottom: 2px solid var(--clq-c);
+}
+/* Names the clause's triple in G and marks whether the clause is satisfied. */
+.clq-cl-tag {
+  min-height: 1.3em;
+  font-size: 0.7em;
+  line-height: 1.6;
+  color: var(--clq-c);
+}
+.clq-mark {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-weight: 700;
+  color: #c0392b;
+}
+.clq-mark.clq-ok {
+  color: #3a9e4a;
+}
+/* Legend for the formula's highlighting. */
+.clq-key {
+  margin-top: 0.3em;
+  font-size: 0.8em;
+  text-align: center;
+  color: #5d5447;
+}
+.clq-key i {
+  font-family: var(--body-font);
+}
+.clq-key-sel {
+  padding: 0 0.15em;
+  border-radius: calc(3px * var(--ui-scale));
+  background: #5d5447;
+  color: #fff;
+}
+.clq-key-false i {
+  color: #a59c90;
+}
+.clq-lit {
+  padding: 0 0.12em;
+  border-radius: calc(3px * var(--ui-scale));
+  cursor: pointer;
+}
+.clq-lit.clq-false {
+  color: #a59c90;
+  cursor: default;
+}
+.clq-lit.clq-sel {
+  background: var(--clq-c);
+  color: #fff;
+}
+.clq-lit.clq-hov {
+  outline: 1.5px solid var(--clq-c);
+}
+.clq-assign {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5em 1.2em;
+  margin-top: 0.8em;
+}
+.clq-var {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-family: var(--body-font);
+}
+.clq-tf {
+  display: inline-flex;
+  border: 1.5px solid #b26a00;
+}
+.clq-tf button {
+  min-width: 2.2em;
+  padding: 0.3em 0.5em;
+  border: none;
+  background: #fff;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.95em;
+  cursor: pointer;
+}
+.clq-tf button + button {
+  border-left: 1px solid #d5cec4;
+}
+.clq-tf button:hover {
+  background: #faf8f5;
+}
+.clq-tf button[aria-pressed="true"] {
+  background: #2f2a24;
+  color: #fff;
+}
+/* In clique mode the switches only display the assignment read off the clique. */
+.clq-tf button:disabled {
+  cursor: default;
+}
+.clq-tf:has(button:disabled) {
+  border: 1.5px dashed #b8aea2;
+}
+.clq-tf button:disabled:not([aria-pressed="true"]) {
+  background: transparent;
+  color: #a59c90;
+}
+.clq-caption {
+  min-height: 1.5em;
+  margin: 0.5em 0 0;
+  font-size: 0.9em;
+  line-height: 1.5;
+  text-align: center;
+}
+.clq-goal {
+  margin: 0.8em 0 0;
+  text-align: center;
+}
+/* Marks the part of the widget the current mode takes input from. */
+.clq-act {
+  font-weight: 600;
+  color: #b26a00;
+}

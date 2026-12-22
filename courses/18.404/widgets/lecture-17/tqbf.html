@@ -1,0 +1,504 @@
+<style>
+/* TQBF reduction. Each level of the recursion has a color, used for its row in the table and its
+   bracket and outlines in the timeline; the base case is dark. */
+.tq-box [data-l="0"] {
+  --tq-c: #7b4fa0;
+  --tq-bg: rgba(123, 79, 160, 0.12);
+}
+.tq-box [data-l="1"] {
+  --tq-c: #2b6cb0;
+  --tq-bg: rgba(43, 108, 176, 0.12);
+}
+.tq-box [data-l="2"] {
+  --tq-c: #3a9e4a;
+  --tq-bg: rgba(58, 158, 74, 0.12);
+}
+.tq-box [data-l="3"] {
+  --tq-c: #b26a00;
+  --tq-bg: rgba(178, 106, 0, 0.1);
+}
+.tq-box [data-l="4"] {
+  --tq-c: #2f2a24;
+  --tq-bg: rgba(47, 42, 36, 0.07);
+}
+.note-widget-box.tq-box {
+  max-width: 40em;
+  padding: 0.85em 1.25em 1.1em;
+}
+.tq-w {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4em;
+  font-family: var(--body-font);
+  font-size: 1.05em;
+}
+.tq-bits {
+  display: inline-flex;
+  border: 1.5px solid #b8aea2;
+}
+.tq-bits button {
+  min-width: 2.2em;
+  padding: 0.3em 0.5em;
+  border: none;
+  background: #fff;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.95em;
+  cursor: pointer;
+}
+.tq-bits button + button {
+  border-left: 1px solid #d5cec4;
+}
+.tq-bits button:hover {
+  background: #faf8f5;
+}
+/* Timeline and table side by side; they stack only on narrow screens. */
+.tq-main {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.75em 1.75em;
+  margin-top: 0.8em;
+}
+.tq-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.tq-col:first-child {
+  flex: 0 1 15em;
+  min-width: 12em;
+}
+.tq-time {
+  display: block;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tq-lbl {
+  fill: #b8aea2;
+  font-family: var(--body-font);
+  text-anchor: end;
+}
+.tq-lbl-on {
+  fill: #1a1a1a;
+}
+.tq-cell {
+  fill: #fff;
+  stroke: #d5cec4;
+  stroke-width: 1;
+}
+.tq-cell.tq-q {
+  fill: #ede8e0;
+}
+/* Rows ∃ has not named: the formula never writes them down. */
+.tq-cell.tq-off {
+  fill: #f3efe9;
+  stroke: #e6e0d7;
+}
+.tq-sym {
+  fill: #1a1a1a;
+  font-family: var(--body-font);
+  text-anchor: middle;
+}
+.tq-sym.tq-ghost {
+  fill: #c4bbb0;
+}
+.tq-end,
+.tq-mid {
+  fill: none;
+  stroke: var(--tq-c);
+  stroke-width: 2.2;
+}
+.tq-mid {
+  stroke-dasharray: 4 2.5;
+}
+.tq-bar {
+  fill: #c0392b;
+}
+.tq-bar-ghost {
+  opacity: 0.3;
+}
+.tq-brk {
+  fill: none;
+  stroke: var(--tq-c);
+  stroke-width: 1.5;
+  opacity: 0.5;
+}
+.tq-brk.tq-brk-on {
+  stroke-width: 2.5;
+  opacity: 1;
+}
+/* What phi is, above the table it unrolls. */
+.tq-phi {
+  margin-bottom: 0.6em;
+  font-size: 1.1em;
+}
+/* Short reminders of what the text says; the same muted caption style as other widgets. */
+.tq-cap {
+  max-width: 22em;
+  margin: 0.5em 0 0;
+  font-size: 0.85em;
+  line-height: 1.45;
+  text-align: center;
+  color: #5d5447;
+}
+.tq-cap i {
+  font-family: var(--body-font);
+}
+.tq-col + .tq-col {
+  align-self: center;
+}
+.tq-col + .tq-col .tq-cap {
+  max-width: 26em;
+  margin-top: 0.6em;
+}
+.tq-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.tq-table {
+  border-collapse: separate;
+  border-spacing: 0 0.35em;
+}
+.tq-table td {
+  height: 2.2em;
+  padding: 0 0.6em;
+  text-align: center;
+  white-space: nowrap;
+}
+.tq-table td:first-child {
+  text-align: left;
+}
+.tq-head td {
+  height: auto;
+  color: #8a8176;
+}
+.tq-row td:first-child {
+  border-left: 3px solid var(--tq-c, #ece6dc);
+}
+.tq-row[data-l]:hover td {
+  background: var(--tq-bg);
+}
+.tq-pair {
+  margin: 0 0.15em;
+  padding: 0.15em 0.35em;
+  border: 1.5px solid #e6e0d7;
+  border-radius: calc(4px * var(--ui-scale));
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.tq-cur .tq-pair {
+  border-color: var(--tq-c);
+  background: #fff;
+}
+.tq-cur .tq-pair:hover {
+  background: var(--tq-bg);
+}
+.tq-pair.tq-chosen {
+  border-color: var(--tq-c);
+  background: var(--tq-bg);
+}
+.tq-pair.tq-other {
+  color: #b8aea2;
+}
+.tq-pair.tq-other:hover {
+  color: inherit;
+}
+.tq-verdict {
+  margin-left: 0.35em;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-weight: 700;
+  font-size: 1.1em;
+}
+.tq-ok {
+  color: #3a9e4a;
+}
+.tq-no {
+  color: #c0392b;
+}
+</style>
+
+<div class="note-widget-box tq-box">
+<div class="tq-w"><i>w</i> = <span class="tq-bits" role="group" aria-label="Input w"></span><span class="tq-in"></span></div>
+<div class="tq-main">
+    <div class="tq-col">
+        <svg class="tq-time" role="img" aria-label="The configurations c_0 through c_16"></svg>
+        <p class="tq-cap"><i>c<sub>i</sub></i>: the configuration ∃ claims after <i>i</i> steps,
+            from <i>c</i><sub>0</sub> = <i>c</i><sub>start</sub> to <i>c</i><sub>16</sub> = <i>c</i><sub>end</sub>.
+            Faded rows never appear in <i>φ</i>; red marks an illegal step.</p>
+    </div>
+    <div class="tq-col">
+        <div class="tq-phi"></div>
+        <div class="tq-table-wrap"><table class="tq-table"></table></div>
+        <p class="tq-cap">Click a pair to choose ∀'s (<i>c<sub>i</sub></i>′, <i>c<sub>j</sub></i>′).
+            <i>φ</i> is true iff ∃ can name each <i>m</i> so that every choice ends&nbsp;in&nbsp;✓.</p>
+    </div>
+</div>
+</div>
+
+<script>
+(function () {
+    const root = document.currentScript.closest(".note-html-embed");
+    const $ = (s) => root.querySelector(s);
+    const svg = $(".tq-time"), table = $(".tq-table"), bitsEl = $(".tq-bits"), inEl = $(".tq-in"), phiEl = $(".tq-phi");
+    const NS = "http://www.w3.org/2000/svg";
+
+    // Inputs have length N; a configuration is a row of W symbols (N cells, one blank, the state).
+    // M halts within H = 2^LV steps, so the recursion has LV levels above the base case.
+    const N = 4, W = N + 2, H = 16, LV = 4;
+    // States: q_{→b} carries the erased first bit b right, q_{=b} checks it against the last bit,
+    // q_← returns left. Blanks are drawn as empty cells.
+    const SYMS = [
+        { ch: "0" }, { ch: "1" }, { ch: "" },
+        { sub: "0" }, { sub: "→0" }, { sub: "→1" }, { sub: "=0" }, { sub: "=1" }, { sub: "←" },
+        { sub: "acc", halt: true }, { sub: "rej", halt: true },
+    ];
+    const S = SYMS.length;
+    const [Z, O, B, Q0, R0, R1, C0, C1, L, ACC, REJ] = SYMS.map((_, s) => s);
+    const isState = (s) => s >= Q0;
+    // Entries are [state, write, move].
+    const DELTA = {
+        [Q0]: { [Z]: [R0, B, 1], [O]: [R1, B, 1], [B]: [ACC, B, 1] },
+        [R0]: { [Z]: [R0, Z, 1], [O]: [R0, O, 1], [B]: [C0, B, -1] },
+        [R1]: { [Z]: [R1, Z, 1], [O]: [R1, O, 1], [B]: [C1, B, -1] },
+        [C0]: { [Z]: [L, B, -1], [O]: [REJ, O, 1], [B]: [ACC, B, 1] },
+        [C1]: { [O]: [L, B, -1], [Z]: [REJ, Z, 1], [B]: [ACC, B, 1] },
+        [L]: { [Z]: [L, Z, -1], [O]: [L, O, -1], [B]: [Q0, B, 1] },
+    };
+
+    // The successor of a row; the state symbol sits just left of the head. Halted rows repeat.
+    function step(row) {
+        const p = row.findIndex(isState);
+        if (p < 0 || SYMS[row[p]].halt) return row;
+        if (p + 1 >= W) return null;
+        const [q, b, d] = DELTA[row[p]][row[p + 1]];
+        const r = row.slice();
+        if (d > 0) { r[p] = b; r[p + 1] = q; }
+        else if (p === 0) { r[0] = q; r[1] = b; }
+        else { r[p - 1] = q; r[p] = row[p - 1]; r[p + 1] = b; }
+        return r;
+    }
+
+    // A 2x3 window centered at column j is legal if it appears in some row (with at most one
+    // state) stacked over its successor.
+    const LEGAL = new Set();
+    const winKey = (a, b, j) => j + ":" + a.slice(j - 1, j + 2) + "|" + b.slice(j - 1, j + 2);
+    (function () {
+        const tapes = (len) => Array.from({ length: 3 ** len }, (_, c) =>
+            Array.from({ length: len }, (_, j) => Math.floor(c / 3 ** j) % 3));
+        const rows = tapes(W);
+        for (const t of tapes(W - 1)) for (let p = 0; p < W; p++) for (let s = Q0; s < S; s++) {
+            rows.push([...t.slice(0, p), s, ...t.slice(p)]);
+        }
+        for (const r of rows) {
+            const n = step(r);
+            if (n) for (let j = 1; j < W - 1; j++) LEGAL.add(winKey(r, n, j));
+        }
+    })();
+    const badWindows = (a, b) => Array.from({ length: W - 2 }, (_, n) => n + 1).filter((j) => !LEGAL.has(winKey(a, b, j)));
+
+    const run = (input) => {
+        const rows = [[Q0, ...input, B]];
+        while (rows.length <= H) rows.push(step(rows[rows.length - 1]));
+        return rows;
+    };
+
+    let w = [0, 1, 1, 0];
+    let claim = [];   // the configurations c_0, ..., c_H that ∃ names
+    let bad = [];     // bad[i]: illegal windows between c_i and c_{i+1}
+    let picks = [];   // ∀'s choices: 0 is (c_i, m), 1 is (m, c_j)
+    let hover = null; // level whose row in the table is hovered
+
+    // At level l, the claim is phi_{c_a, c_b, t}, and ∃ names m.
+    function interval(l) {
+        let a = 0, b = H;
+        for (let n = 0; n < l; n++) {
+            const m = (a + b) / 2;
+            if (picks[n]) a = m; else b = m;
+        }
+        return { a, b, m: (a + b) / 2, t: b - a };
+    }
+    const done = () => picks.length === LV;
+    const named = () => {
+        const out = new Set([0, H]);
+        for (let l = 0; l <= Math.min(picks.length, LV - 1); l++) out.add(interval(l).m);
+        return out;
+    };
+
+    // ---------- Timeline: c_0, ..., c_H ----------
+    const CW = 26, CH = 22, X0 = 30, PAD = 3, BX = X0 + W * CW + 9, BS = 9;
+    svg.setAttribute("viewBox", `0 0 ${BX + (LV - 1) * BS + 5} ${2 * PAD + (H + 1) * CH}`);
+    const rowY = (i) => PAD + i * CH;
+
+    function el(tag, attrs, parent) {
+        const e = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+        if (parent) parent.append(e);
+        return e;
+    }
+
+    // Text with a subscript, e.g. q_{acc} or c_{12}.
+    function subText(base, sub, attrs, size, parent) {
+        const t = el("text", { ...attrs, "font-size": size }, parent);
+        const b = el("tspan", { "font-style": "italic" }, t);
+        b.textContent = base;
+        const s = el("tspan", { dy: size * 0.3, "font-size": size * 0.68 }, t);
+        s.textContent = sub;
+        return t;
+    }
+
+    function drawTimeline() {
+        svg.textContent = "";
+        const nm = named();
+        const cells = el("g", {}, svg), marks = el("g", {}, svg), text = el("g", {}, svg);
+        for (let i = 0; i <= H; i++) {
+            const on = nm.has(i), y = rowY(i);
+            subText("c", i, { class: "tq-lbl" + (on ? " tq-lbl-on" : ""), x: X0 - 6, y: y + CH / 2 + 4 }, 12, text);
+            claim[i].forEach((s, j) => {
+                const x = X0 + j * CW;
+                el("rect", { class: "tq-cell" + (on ? "" : " tq-off") + (isState(s) ? " tq-q" : ""), x, y, width: CW, height: CH }, cells);
+                const attrs = { class: "tq-sym" + (on ? "" : " tq-ghost"), x: x + CW / 2, y: y + CH / 2 + 4.5 };
+                if (SYMS[s].sub) subText("q", SYMS[s].sub, attrs, 13, text);
+                else el("text", { ...attrs, "font-size": 13 }, text).textContent = SYMS[s].ch;
+            });
+        }
+        // Illegal windows: a bar between the two rows, under the window's center column.
+        const bars = (i, cls) => bad[i].forEach((j) => el("rect", {
+            class: cls, x: X0 + j * CW + 5, y: rowY(i + 1) - 1.5, width: CW - 10, height: 3, rx: 1.5,
+        }, marks));
+        bad.forEach((_, i) => bars(i, "tq-bar tq-bar-ghost"));
+
+        const box = (cls, i, rows, l) => el("rect", {
+            class: cls, x: X0 + 1, y: rowY(i) + 1, width: W * CW - 2, height: rows * CH - 2, rx: 3, "data-l": l,
+        }, marks);
+        const L = hover ?? (done() ? LV : picks.length);
+        if (L < LV) {
+            const { a, b, m } = interval(L);
+            box("tq-end", a, 1, L);
+            box("tq-end", b, 1, L);
+            box("tq-mid", m, 1, L);
+        } else {
+            const { a } = interval(LV);
+            box("tq-end", a, 2, LV);
+            bars(a, "tq-bar");
+        }
+
+        // Each level's pair (c_a, c_b) is a bracket in its color, nested left to right.
+        for (let l = 0; l <= Math.min(picks.length, LV - 1); l++) {
+            const { a, b, m } = interval(l), x = BX + l * BS, y0 = rowY(a) + 3, y1 = rowY(b) + CH - 3, ym = rowY(m) + CH / 2;
+            el("path", {
+                class: "tq-brk" + (l === L ? " tq-brk-on" : ""), "data-l": l,
+                d: `M${x - 3},${y0}H${x}V${y1}H${x - 3}M${x - 5},${ym}H${x}`,
+            }, marks);
+        }
+    }
+
+    // ---------- Table: one row per level of the recursion ----------
+    const T = (src) => `<span data-tex="${src}"></span>`;
+    const phi = (a, b, t) => T(`\\phi_{c_{${a}},\\, c_{${b}},\\, ${t}}`);
+
+    function drawTable() {
+        const cur = picks.length;
+        let html = `<tr class="tq-head"><td>${T("\\phi_{c_i,\\, c_j,\\, t}")}</td><td>${T("\\exists m")}</td>`
+            + `<td>${T("\\forall (c_i', c_j') \\in")}</td></tr>`;
+        for (let l = 0; l < LV; l++) {
+            if (l > cur) { html += `<tr class="tq-row tq-future"><td></td><td></td><td></td></tr>`; continue; }
+            const { a, b, m, t } = interval(l);
+            const pair = (h) => {
+                const [x, y] = h ? [m, b] : [a, m];
+                const st = l < cur ? (picks[l] === h ? " tq-chosen" : " tq-other") : "";
+                return `<button type="button" class="tq-pair${st}" data-l="${l}" data-h="${h}" `
+                    + `aria-label="Challenge c ${x} to c ${y}">${T(`(c_{${x}},\\, c_{${y}})`)}</button>`;
+            };
+            html += `<tr class="tq-row${l === cur ? " tq-cur" : ""}" data-l="${l}"><td>${phi(a, b, t)}</td>`
+                + `<td>${T(`c_{${m}}`)}</td><td>${T("\\{")}${pair(0)}${T(",")}${pair(1)}${T("\\}")}</td></tr>`;
+        }
+        if (done()) {
+            const { a } = interval(LV), ok = !bad[a].length;
+            const says = ok ? "\\text{ legally follows from }" : "\\text{ does not legally follow from }";
+            html += `<tr class="tq-row" data-l="${LV}"><td>${phi(a, a + 1, 1)}</td>`
+                + `<td colspan="2">${T(`c_{${a + 1}}${says}c_{${a}}`)}`
+                + `<span class="tq-verdict ${ok ? "tq-ok" : "tq-no"}">${ok ? "✓" : "✗"}</span></td></tr>`;
+        } else {
+            html += `<tr class="tq-row tq-future"><td></td><td colspan="2"></td></tr>`;
+        }
+        table.innerHTML = html;
+        if (tex) table.querySelectorAll("[data-tex]").forEach((e) => tex(e.dataset.tex, e));
+    }
+
+    table.addEventListener("click", (e) => {
+        const btn = e.target.closest(".tq-pair");
+        if (!btn) return;
+        // Choosing on an earlier row replaces that choice and discards the ones after it.
+        picks = [...picks.slice(0, +btn.dataset.l), +btn.dataset.h];
+        update();
+    });
+    table.addEventListener("pointerover", (e) => {
+        const tr = e.target.closest("tr[data-l]");
+        const l = tr ? +tr.dataset.l : null;
+        if (l !== hover) { hover = l; drawTimeline(); }
+    });
+    table.addEventListener("pointerleave", () => { hover = null; drawTimeline(); });
+
+    function update() {
+        hover = null;
+        drawTimeline();
+        drawTable();
+    }
+
+    // ---------- Input and ∃'s claim ----------
+    // If M accepts w, ∃ names the real computation history. If not, ∃ must lie somewhere: it follows
+    // the real history until M would reject, then switches to the accepting history of the
+    // palindrome w_1 w_2 w_2 w_1, which ends at the same c_end. That switch is one illegal step.
+    function load() {
+        bitsEl.querySelectorAll("button").forEach((b, n) => { b.textContent = w[n]; });
+        const real = run(w);
+        const accepts = real[H].includes(ACC);
+        if (accepts) {
+            claim = real;
+        } else {
+            const s = real.findIndex((r) => r.includes(REJ)) - 1;
+            claim = [...real.slice(0, s + 1), ...run([w[0], w[1], w[1], w[0]]).slice(s + 1)];
+        }
+        bad = claim.slice(0, H).map((r, i) => badWindows(r, claim[i + 1]));
+        inEl.innerHTML = accepts ? `∈ <i>A</i> <span class="tq-verdict tq-ok">✓</span>`
+            : `∉ <i>A</i> <span class="tq-verdict tq-no">✗</span>`;
+        picks = [];
+        update();
+    }
+
+    bitsEl.innerHTML = w.map((_, n) => `<button type="button" aria-label="Bit ${n + 1} of w"></button>`).join("");
+    bitsEl.querySelectorAll("button").forEach((b, n) => b.addEventListener("click", () => {
+        w[n] = 1 - w[n];
+        load();
+    }));
+
+    let tex = null;
+    load();
+
+    // The formulas are typeset with the KaTeX the site already serves.
+    function ready() {
+        tex = (src, target) => window.katex.render(src, target, { strict: false, throwOnError: false });
+        tex(`\\varphi = \\phi_{c_0,\\, c_{${H}},\\, ${H}}`, phiEl);
+        drawTable();
+    }
+    if (window.katex) {
+        ready();
+    } else {
+        let s = document.querySelector("script[data-katex]");
+        if (!s) {
+            s = document.createElement("script");
+            s.src = "/katex/katex.min.js";
+            s.dataset.katex = "";
+            document.head.append(s);
+        }
+        s.addEventListener("load", ready);
+    }
+})();
+</script>

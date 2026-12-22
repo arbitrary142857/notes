@@ -22,6 +22,10 @@ export interface Context {
   widgetPaths: string[];
   projectRoot: string;
   usedSubsectionSlugs: Set<string>;
+  /** Number of \includewidget commands rendered. */
+  widgetCount: number;
+  /** CSS lifted out of included widgets' <style> blocks, once per distinct block. */
+  widgetStyles: string[];
 }
 
 export function createContext(): Context {
@@ -34,6 +38,8 @@ export function createContext(): Context {
     widgetPaths: ["widgets/"],
     projectRoot: "",
     usedSubsectionSlugs: new Set(),
+    widgetCount: 0,
+    widgetStyles: [],
   };
 }
 
@@ -146,7 +152,7 @@ export function parsePreamble(source: string, ctx: Context): void {
       }
     }
 
-    if (cmd.name === "newenvironment") {
+    if (cmd.name === "newenvironment" || cmd.name === "renewenvironment") {
       const parsed = parseNewEnvironment(source, i);
       if (parsed) {
         ctx.environments.set(parsed.name, parsed.env);

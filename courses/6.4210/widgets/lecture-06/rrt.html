@@ -1,36 +1,101 @@
+<style>
+.note-widget-box.rrt-box {
+  max-width: 38em;
+  padding: 0.9em 1.25em;
+}
+.rrt-toolbar {
+  column-gap: 0.75em;
+}
+.rrt-canvas {
+  margin-top: 0.6em;
+}
+.rrt-box .note-widget-legend {
+  margin-top: 0.4em;
+}
+.rrt-box .note-widget-formula {
+  margin-top: 0.35em;
+  text-align: center;
+}
+.rrt-sliders {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5em 1.5em;
+  margin-top: 0.5em;
+}
+@media (max-width: 36em) {
+  .rrt-sliders {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.rrt-box .note-widget-row label {
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+.rrt-box .note-widget-row output {
+  flex: 0 0 2.75em;
+}
+.rrt-box .note-widget-row.rrt-row-disabled {
+  opacity: 0.4;
+}
+.rrt-swatch-tree-a {
+  background: #2b6cb0;
+}
+.rrt-swatch-tree-b {
+  background: #7b4fa0;
+}
+.rrt-swatch-rewire {
+  background: #138d75;
+}
+.rrt-box .note-widget-legend > span[hidden] {
+  display: none;
+}
+.rrt-swatch-start {
+  background: #3a9e4a;
+}
+.rrt-swatch-goal {
+  background: #c0392b;
+}
+.rrt-swatch-rand {
+  box-shadow: inset 0 0 0 1.5px #8a8178;
+}
+.rrt-swatch-new {
+  background: #b26a00;
+}
+</style>
+
 <div class="note-widget-box rrt-box">
-<div class="rrt-toolbar">
-    <div class="arm-seg rrt-algos" role="group" aria-label="Algorithm">
-        <button type="button" class="arm-seg-btn" data-algo="rrt" aria-pressed="true">RRT</button>
-        <button type="button" class="arm-seg-btn" data-algo="connect" aria-pressed="false">RRT-Connect</button>
-        <button type="button" class="arm-seg-btn" data-algo="star" aria-pressed="false">RRT*</button>
+<div class="note-widget-toolbar rrt-toolbar">
+    <div class="note-widget-seg rrt-algos" role="group" aria-label="Algorithm">
+        <button type="button" class="note-widget-seg-btn" data-algo="rrt" aria-pressed="true">RRT</button>
+        <button type="button" class="note-widget-seg-btn" data-algo="connect" aria-pressed="false">RRT-Connect</button>
+        <button type="button" class="note-widget-seg-btn" data-algo="star" aria-pressed="false">RRT*</button>
     </div>
-    <div class="arm-seg rrt-maps" role="group" aria-label="Obstacle map">
-        <button type="button" class="arm-seg-btn" data-map="walls" aria-pressed="true">Walls</button>
-        <button type="button" class="arm-seg-btn" data-map="clutter" aria-pressed="false">Clutter</button>
-        <button type="button" class="arm-seg-btn" data-map="passage" aria-pressed="false">Passage</button>
+    <div class="note-widget-seg rrt-maps" role="group" aria-label="Obstacle map">
+        <button type="button" class="note-widget-seg-btn" data-map="walls" aria-pressed="true">Walls</button>
+        <button type="button" class="note-widget-seg-btn" data-map="clutter" aria-pressed="false">Clutter</button>
+        <button type="button" class="note-widget-seg-btn" data-map="passage" aria-pressed="false">Passage</button>
     </div>
-    <div class="rrt-actions">
+    <div class="note-widget-actions">
         <button type="button" class="note-widget-btn rrt-step-btn">Step</button>
-        <button type="button" class="note-widget-btn rrt-run-btn" aria-pressed="false">Run</button>
+        <button type="button" class="note-widget-btn note-widget-run rrt-run-btn" aria-pressed="false">Run</button>
         <button type="button" class="note-widget-btn rrt-reset-btn">Reset</button>
     </div>
 </div>
 
 <canvas class="rrt-canvas" role="img" aria-label="Configuration space with obstacles and a rapidly-exploring random tree."></canvas>
 
-<p class="arm-legend">
-    <span><span class="arm-swatch rrt-swatch-start"></span><span><i>q</i><sub><i>I</i></sub> (drag)</span></span>
-    <span><span class="arm-swatch rrt-swatch-goal"></span><span><i>q</i><sub><i>G</i></sub> (drag)</span></span>
-    <span data-only="connect" hidden><span class="arm-swatch rrt-swatch-tree-a"></span><span>tree from <i>q</i><sub><i>I</i></sub></span></span>
-    <span data-only="connect" hidden><span class="arm-swatch rrt-swatch-tree-b"></span><span>tree from <i>q</i><sub><i>G</i></sub></span></span>
-    <span><span class="arm-swatch rrt-swatch-rand"></span><span><i>q</i><sub>rand</sub></span></span>
-    <span><span class="arm-swatch rrt-swatch-new"></span><span><i>q</i><sub>new</sub></span></span>
-    <span data-only="star" hidden><span class="arm-swatch rrt-swatch-rewire"></span><span>rewired</span></span>
+<p class="note-widget-legend">
+    <span><span class="note-widget-swatch rrt-swatch-start"></span><span><i>q</i><sub><i>I</i></sub> (drag)</span></span>
+    <span><span class="note-widget-swatch rrt-swatch-goal"></span><span><i>q</i><sub><i>G</i></sub> (drag)</span></span>
+    <span data-only="connect" hidden><span class="note-widget-swatch rrt-swatch-tree-a"></span><span>tree from <i>q</i><sub><i>I</i></sub></span></span>
+    <span data-only="connect" hidden><span class="note-widget-swatch rrt-swatch-tree-b"></span><span>tree from <i>q</i><sub><i>G</i></sub></span></span>
+    <span><span class="note-widget-swatch rrt-swatch-rand"></span><span><i>q</i><sub>rand</sub></span></span>
+    <span><span class="note-widget-swatch rrt-swatch-new"></span><span><i>q</i><sub>new</sub></span></span>
+    <span data-only="star" hidden><span class="note-widget-swatch rrt-swatch-rewire"></span><span>rewired</span></span>
 </p>
 
-<p class="sing-formula rrt-caption"></p>
-<span class="arm-live rrt-live" aria-live="polite"></span>
+<p class="note-widget-formula rrt-caption"></p>
+<span class="note-widget-live rrt-live" aria-live="polite"></span>
 
 <div class="note-widget-controls rrt-sliders">
     <div class="note-widget-row">
@@ -61,8 +126,8 @@
     const stepBtn = root.querySelector(".rrt-step-btn");
     const runBtn = root.querySelector(".rrt-run-btn");
     const resetBtn = root.querySelector(".rrt-reset-btn");
-    const mapBtns = Array.from(root.querySelectorAll(".rrt-maps .arm-seg-btn"));
-    const algoBtns = Array.from(root.querySelectorAll(".rrt-algos .arm-seg-btn"));
+    const mapBtns = Array.from(root.querySelectorAll(".rrt-maps .note-widget-seg-btn"));
+    const algoBtns = Array.from(root.querySelectorAll(".rrt-algos .note-widget-seg-btn"));
     const algoOnly = Array.from(root.querySelectorAll("[data-only]"));
 
     const COLOR = {

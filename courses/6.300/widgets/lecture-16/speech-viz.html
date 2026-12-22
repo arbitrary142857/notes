@@ -1,3 +1,59 @@
+<style>
+.speech-viz-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.55em;
+  margin-top: 0.1em;
+  width: 100%;
+}
+.speech-viz-presets {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45em;
+}
+.speech-viz-preset {
+  font-family: inherit;
+  font-size: 1em;
+  line-height: 1;
+  min-width: 2.5em;
+  padding: 0.55em 0.75em;
+  border: 1px solid #bbb;
+  background: #fff;
+  color: #1a1a1a;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.speech-viz-preset:hover {
+  background: #faf8f5;
+}
+.speech-viz-preset[aria-pressed="true"] {
+  background: #1a1a1a;
+  border-color: #1a1a1a;
+  color: #fff;
+}
+.speech-viz-toolbar-row .note-widget-icon-btn {
+  width: 2.65em;
+  height: 2.65em;
+}
+.speech-viz-toolbar-row .note-widget-icon-btn svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.note-widget-icon-btn .speech-viz-icon-pause {
+  display: none;
+}
+.note-widget-icon-btn[aria-pressed="true"] .speech-viz-icon-play {
+  display: none;
+}
+.note-widget-icon-btn[aria-pressed="true"] .speech-viz-icon-pause {
+  display: block;
+}
+</style>
+
 <div class="note-widget-box">
 <canvas class="speech-viz-canvas" width="800" height="400"></canvas>
 

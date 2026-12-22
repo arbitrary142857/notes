@@ -1,0 +1,332 @@
+/* Lecture page navigation: the top section navbar and the footer lecture nav. */
+:root {
+  /* Lecture footer navigation (customize here). */
+  --lecture-nav-margin-top: 3em;
+  --lecture-nav-padding: 1.15em 1em;
+  --lecture-nav-bg: #ede8e0;
+  --lecture-nav-border-color: #d5cec4;
+  --lecture-nav-gap: 0.35em;
+  --lecture-nav-num-size: 2.15em;
+  --lecture-nav-num-font-size: 0.88em;
+  --lecture-nav-btn-font-size: 0.95em;
+  --lecture-nav-btn-padding: 0.45em 0.75em;
+  --lecture-nav-btn-min-height: 3.25em;
+  --lecture-nav-btn-width: 100%;
+  --lecture-nav-accent: #24536b;
+  --lecture-nav-current-bg: var(--lecture-nav-accent);
+  --lecture-nav-current-color: #fff;
+  --lecture-nav-num-bg: #fff;
+  --lecture-nav-num-border-color: #b8aea2;
+  --lecture-nav-num-hover-bg: #faf8f5;
+  --lecture-nav-btn-bg: #fff;
+  --lecture-nav-btn-border-color: #b8aea2;
+  --lecture-nav-preview-font-size: 0.95em;
+  --lecture-nav-disabled-opacity: 0.35;
+  --lecture-nav-mobile-break: 28.8em; /* 36em * 0.8 */
+
+  /* Top lecture navbar (customize here). */
+  --lecture-navbar-bg: var(--lecture-nav-bg);
+  --lecture-navbar-border-color: #d5cec4;
+  --lecture-navbar-progress-color: var(--lecture-nav-accent);
+  --lecture-navbar-track-bg: #9a9084;
+  --lecture-navbar-toggle-bg: rgba(250, 248, 245, 0.92);
+  --lecture-navbar-toggle-border-color: #c8bfb3;
+  --lecture-navbar-toggle-size: 2.75em;
+  --lecture-navbar-marker-size: 0.55em;
+}
+.lecture-navbar-shell {
+  box-sizing: border-box;
+  left: 0;
+  pointer-events: none;
+  position: fixed;
+  right: 0;
+  top: 0;
+  z-index: 100;
+}
+.lecture-navbar-toggle {
+  /* Buttons don't inherit font-size; 0.8333rem restates the UA default so the
+     em box below scales with the root font instead of ignoring --ui-scale. */
+  font-size: 0.8333rem;
+  align-items: center;
+  background: var(--lecture-navbar-toggle-bg);
+  border: 1px solid var(--lecture-navbar-toggle-border-color);
+  border-radius: 0.35em;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+  color: rgba(0, 0, 0, 0.78);
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  line-height: 0;
+  min-height: var(--lecture-navbar-toggle-size);
+  min-width: var(--lecture-navbar-toggle-size);
+  padding: 0.55em;
+  pointer-events: auto;
+  position: fixed;
+  right: 1.5rem;
+  top: 0.75rem;
+  z-index: 101;
+}
+.lecture-navbar-toggle:hover {
+  background: var(--lecture-nav-num-hover-bg);
+  color: #000;
+}
+.lecture-navbar-toggle-icon {
+  display: block;
+  /* Overrides the svg's width/height attributes so the icon scales too. */
+  width: 1.5em;
+  height: 1.5em;
+}
+.lecture-navbar-shell.is-open {
+  background: var(--lecture-navbar-bg);
+  border-bottom: 1px solid var(--lecture-navbar-border-color);
+  pointer-events: auto;
+}
+.lecture-navbar-panel {
+  box-sizing: border-box;
+  display: none;
+  padding: 0 0 0.75em;
+}
+.lecture-navbar-shell.is-open .lecture-navbar-panel {
+  display: block;
+}
+.lecture-navbar-header {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  height: var(--lecture-navbar-toggle-size);
+  padding: 0.75rem calc(var(--lecture-page-padding-inline) + var(--lecture-navbar-toggle-size) + 0.75rem) 0 var(--lecture-page-padding-inline);
+}
+.lecture-navbar-track-col {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.lecture-navbar-timeline {
+  margin-top: 0;
+}
+.lecture-navbar-track {
+  background: var(--lecture-navbar-track-bg);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  height: 0.35em;
+  overflow: visible;
+  position: relative;
+  width: 100%;
+}
+.lecture-navbar-progress {
+  background: var(--lecture-navbar-progress-color);
+  border-radius: 999px;
+  height: 100%;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 0;
+}
+.lecture-navbar-markers {
+  height: 0;
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 50%;
+}
+.lecture-navbar-marker {
+  background: transparent;
+  border: 0;
+  box-sizing: border-box;
+  display: block;
+  height: 1.35em;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  text-decoration: none;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 1.35em;
+}
+.lecture-navbar-marker-dot {
+  background: #fff;
+  border: calc(1.5px * var(--ui-scale)) solid var(--lecture-nav-num-border-color);
+  border-radius: 50%;
+  box-sizing: border-box;
+  display: block;
+  height: calc(var(--lecture-navbar-marker-size) + 0.08em);
+  margin: calc((1.35em - var(--lecture-navbar-marker-size) - 0.08em) / 2) auto 0;
+  width: calc(var(--lecture-navbar-marker-size) + 0.08em);
+}
+.lecture-navbar-marker:hover .lecture-navbar-marker-dot {
+  background: var(--lecture-nav-num-hover-bg);
+  border-color: var(--lecture-nav-btn-border-color);
+}
+.lecture-navbar-marker.is-active .lecture-navbar-marker-dot {
+  background: var(--lecture-navbar-progress-color);
+  border-color: var(--lecture-navbar-progress-color);
+}
+.lecture-navbar-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 0.5em;
+  justify-content: center;
+  list-style: none;
+  margin: 0.35em 0 0;
+  padding: 0 var(--lecture-page-padding-inline);
+}
+.lecture-navbar-section {
+  background: #fff;
+  border: 1px solid var(--lecture-nav-num-border-color);
+  border-radius: 0.25em;
+  box-sizing: border-box;
+  color: #000;
+  display: inline-block;
+  font-size: 0.8em;
+  line-height: 1.25;
+  max-width: 100%;
+  padding: 0.3em 0.55em;
+  text-align: center;
+  text-decoration: none;
+}
+.lecture-navbar-section:hover {
+  background: var(--lecture-nav-num-hover-bg);
+}
+.lecture-navbar-section.is-active {
+  background: var(--lecture-navbar-progress-color);
+  border-color: var(--lecture-navbar-progress-color);
+  color: #fff;
+}
+.lecture-navbar-section .katex {
+  color: inherit;
+  font-size: 1em;
+}
+.lecture-navbar .katex {
+  font-size: 1em;
+}
+nav.lecture-nav {
+  margin-top: var(--lecture-nav-margin-top);
+  padding: var(--lecture-nav-padding);
+  background: var(--lecture-nav-bg);
+  border: 1px solid var(--lecture-nav-border-color);
+  border-radius: 0.35em;
+  box-sizing: border-box;
+  color: #000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85em;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+nav.lecture-nav a.lecture-nav-num,
+nav.lecture-nav a.lecture-nav-btn {
+  color: #000;
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+nav.lecture-nav .katex {
+  color: inherit;
+  font-size: 1em;
+}
+.lecture-nav-preview {
+  color: #000;
+  font-size: var(--lecture-nav-preview-font-size);
+  line-height: 1.25;
+  min-height: 1.25em;
+  text-align: center;
+}
+.lecture-nav-preview-label {
+  font-weight: 700;
+}
+.lecture-nav-preview-sep {
+  margin-right: 0.15em;
+}
+.lecture-nav-main {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85em;
+  width: 100%;
+}
+.lecture-nav-lectures {
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--lecture-nav-gap);
+  grid-template-columns: repeat(var(--lecture-nav-columns, 8), var(--lecture-nav-num-size));
+  justify-items: center;
+  max-width: 100%;
+  width: min(100%, fit-content);
+}
+a.lecture-nav-num,
+span.lecture-nav-num {
+  align-items: center;
+  border: 1px solid var(--lecture-nav-num-border-color);
+  border-radius: 0.25em;
+  box-sizing: border-box;
+  display: inline-flex;
+  font-size: var(--lecture-nav-num-font-size);
+  height: var(--lecture-nav-num-size);
+  justify-content: center;
+  width: var(--lecture-nav-num-size);
+}
+a.lecture-nav-num {
+  background: var(--lecture-nav-num-bg);
+}
+a.lecture-nav-num:hover {
+  background: var(--lecture-nav-num-hover-bg);
+}
+span.lecture-nav-num.is-current {
+  background: var(--lecture-nav-current-bg);
+  border-color: var(--lecture-nav-current-bg);
+  color: var(--lecture-nav-current-color);
+  font-weight: 700;
+}
+a.lecture-nav-btn,
+span.lecture-nav-btn {
+  align-items: center;
+  border: 1px solid var(--lecture-nav-btn-border-color);
+  border-radius: 0.3em;
+  box-sizing: border-box;
+  display: inline-flex;
+  font-size: var(--lecture-nav-btn-font-size);
+  gap: 0.45em;
+  justify-content: center;
+  max-width: var(--lecture-nav-btn-width);
+  min-height: var(--lecture-nav-btn-min-height);
+  padding: var(--lecture-nav-btn-padding);
+  width: var(--lecture-nav-btn-width);
+}
+a.lecture-nav-btn {
+  background: var(--lecture-nav-btn-bg);
+}
+a.lecture-nav-btn:hover {
+  background: var(--lecture-nav-num-hover-bg);
+}
+.lecture-nav-btn-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12em;
+  line-height: 1.15;
+  min-width: 0;
+  text-align: center;
+}
+.lecture-nav-btn-label {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lecture-nav-btn-title {
+  font-size: 0.86em;
+  font-weight: 400;
+  white-space: nowrap;
+}
+@media (max-width: 28.8em) { /* match --lecture-nav-mobile-break above */
+  .lecture-nav-btn-title {
+    white-space: normal;
+  }
+}
+.lecture-nav-btn-arrow {
+  flex: 0 0 auto;
+}
+.lecture-nav-preview-tpl {
+  display: none;
+}

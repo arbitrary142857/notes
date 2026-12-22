@@ -1,0 +1,180 @@
+/* Building blocks shared by widgets across courses (prefix note-widget-).
+   A widget's own CSS lives in a <style> at the top of its file under
+   courses/<id>/widgets/; CSS shared by several widgets of one course lives in
+   that course's widgets/shared.css. */
+.note-html-embed {
+  margin: 1.5em auto;
+  text-align: left;
+}
+.note-widget-box {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  max-width: 34em;
+  margin: 0 auto;
+  padding: 0.85em 2em 1.65em;
+  background: #faf8f5;
+  box-shadow: 0 0 0 1px #000;
+  /* Widgets inside colored environments (e.g. solutions) keep body text color. */
+  color: #1a1a1a;
+}
+.note-html-embed canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.note-widget-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+  margin-top: 0.85em;
+}
+.note-widget-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  white-space: nowrap;
+}
+.note-widget-row label {
+  flex: 0 0 2.75em;
+  font-weight: 600;
+  font-size: 0.92em;
+}
+.note-widget-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: calc(4px * var(--ui-scale));
+  margin: 0;
+  accent-color: #1a1a1a;
+  cursor: pointer;
+}
+.note-widget-row output {
+  flex: 0 0 4.25em;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.note-widget-icon-btn {
+  /* See .lecture-navbar-toggle: pin the button font so its em box scales. */
+  font-size: 0.8333rem;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35em;
+  height: 2.35em;
+  padding: 0;
+  border: 1px solid #333;
+  background: #fff;
+  color: #1a1a1a;
+  cursor: pointer;
+}
+.note-widget-icon-btn:hover {
+  background: #faf8f5;
+}
+.note-widget-icon-btn[aria-pressed="true"] {
+  background: #1a1a1a;
+  color: #fff;
+}
+.note-widget-icon-btn svg {
+  width: 1.05em;
+  height: 1.05em;
+  fill: currentColor;
+}
+.note-widget-btn {
+  font-family: inherit;
+  font-size: 0.95em;
+  padding: 0.45em 0.85em;
+  border: 1px solid #b8aea2;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+.note-widget-btn:hover {
+  background: #faf8f5;
+}
+.note-widget-btn:active {
+  background: #ede8e0;
+}
+.note-widget-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.note-widget-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3em 1.2em;
+  margin: 0.5em 0 0;
+  font-size: 0.85em;
+}
+.note-widget-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+.note-widget-swatch {
+  flex: none;
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  border-radius: 50%;
+}
+.note-widget-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.note-widget-seg {
+  display: flex;
+  justify-content: center;
+}
+.note-widget-seg-btn {
+  font-family: inherit;
+  font-size: 0.85em;
+  padding: 0.4em 0.7em;
+  border: 1px solid #b8aea2;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+.note-widget-seg-btn + .note-widget-seg-btn {
+  border-left: none;
+}
+.note-widget-seg-btn:hover {
+  background: #faf8f5;
+}
+.note-widget-seg-btn[aria-pressed="true"] {
+  background: #1a1a1a;
+  border-color: #1a1a1a;
+  color: #fff;
+}
+.note-widget-formula {
+  margin: 0.55em 0 0;
+  min-height: 2.9em;
+  font-size: 0.85em;
+  line-height: 1.45;
+  color: #5d5447;
+}
+/* Row of controls across the top of a widget. */
+.note-widget-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5em 1em;
+}
+/* Compact button group (Step / Run / Reset) inside a toolbar. */
+.note-widget-actions {
+  display: flex;
+  gap: 0.4em;
+}
+.note-widget-actions .note-widget-btn {
+  font-size: 0.85em;
+  padding: 0.4em 0.6em;
+  white-space: nowrap;
+}
+/* Fits "Pause" too, so toggling doesn't resize the button. */
+.note-widget-actions .note-widget-run {
+  min-width: 4.2em;
+}

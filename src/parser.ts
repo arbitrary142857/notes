@@ -22,6 +22,7 @@ import {
   readSquareBracket,
   readVerb,
 } from "./tex-read.js";
+import { escapeHtml, escapeText } from "./html.js";
 
 export interface SubsectionEntry {
   slug: string;
@@ -33,6 +34,10 @@ export interface ParseResult {
   title: string;
   lectures: number[];
   html: string;
+  /** Whether the body includes any widget. */
+  hasWidgets: boolean;
+  /** CSS from the included widgets' <style> blocks, for the page's <head>. */
+  widgetStyles: string[];
 }
 
 const TEXT_COMMANDS: Record<string, string> = {
@@ -130,7 +135,13 @@ export function parseTex(
   }
   applyBuiltinDefinitions(ctx);
   const html = renderBody(stripComments(body), ctx);
-  return { title, lectures, html };
+  return {
+    title,
+    lectures,
+    html,
+    hasWidgets: ctx.widgetCount > 0,
+    widgetStyles: ctx.widgetStyles,
+  };
 }
 
 export function renderInlineFragment(
@@ -427,7 +438,7 @@ function parseHeadingCommand(
 
   const idAttr =
     name === "subsection"
-      ? ` id="${escapeAttr(uniqueSubsectionSlug(titlePlainText(arg.content), ctx.usedSubsectionSlugs))}"`
+      ? ` id="${escapeHtml(uniqueSubsectionSlug(titlePlainText(arg.content), ctx.usedSubsectionSlugs))}"`
       : "";
 
   return {
@@ -552,7 +563,7 @@ function renderVerbatim(content: string, language = ""): string {
   if (lang) {
     const highlighted = highlightCode(content, lang);
     if (highlighted) {
-      return `<pre class="verbatim">${numberLines(highlighted, `hljs language-${escapeAttr(lang)}`)}</pre>`;
+      return `<pre class="verbatim">${numberLines(highlighted, `hljs language-${escapeHtml(lang)}`)}</pre>`;
     }
   }
   return `<pre class="verbatim">${numberLines(escapeText(content))}</pre>`;
@@ -585,7 +596,7 @@ function renderInlineCode(content: string, language = ""): string {
   if (lang) {
     const highlighted = highlightCode(content, lang);
     if (highlighted) {
-      return `<code class="verbatim verbatim-inline hljs language-${escapeAttr(lang)}">${highlighted}</code>`;
+      return `<code class="verbatim verbatim-inline hljs language-${escapeHtml(lang)}">${highlighted}</code>`;
     }
   }
   return `<code class="verbatim verbatim-inline">${escapeText(content)}</code>`;
@@ -1005,7 +1016,7 @@ function parseCommand(
     const textArg = readBraced(input, urlArg.end);
     if (!textArg) return { html: escapeText(`\\${name}`), end: i };
     return {
-      html: `<a href="${escapeAttr(urlArg.content.trim())}">${parseInline(textArg.content, ctx)}</a>`,
+      html: `<a href="${escapeHtml(urlArg.content.trim())}">${parseInline(textArg.content, ctx)}</a>`,
       end: textArg.end,
     };
   }
@@ -1019,7 +1030,7 @@ function parseCommand(
       resolveXcolorName(colorArg.content.trim()) ?? colorArg.content.trim();
     const cssColor = color.startsWith("#") ? color : color;
     return {
-      html: `<span style="color:${escapeAttr(cssColor)}">${parseInline(textArg.content, ctx)}</span>`,
+      html: `<span style="color:${escapeHtml(cssColor)}">${parseInline(textArg.content, ctx)}</span>`,
       end: textArg.end,
     };
   }
@@ -1140,10 +1151,10 @@ function parseIncludeGraphicsCommand(
   const src = resolveImageSrc(arg.content.trim(), ctx);
   const style = imageStyleFromOptions(options);
   const classes = extraClass ? `note-figure ${extraClass}` : "note-figure";
-  const styleAttr = style ? ` style="${escapeAttr(style)}"` : "";
+  const styleAttr = style ? ` style="${escapeHtml(style)}"` : "";
 
   return {
-    html: `<img src="{{COURSE_PREFIX}}${escapeAttr(src)}" alt="" class="${classes}"${styleAttr}>`,
+    html: `<img src="{{COURSE_PREFIX}}${escapeHtml(src)}" alt="" class="${classes}"${styleAttr}>`,
     end: arg.end,
   };
 }
@@ -1160,10 +1171,11 @@ function parseIncludeWidgetCommand(
   if (!arg) return null;
 
   const content = loadWidgetContent(arg.content.trim(), ctx);
-  return {
-    html: content ? renderRawHtml(content) : `<p>Missing widget: ${escapeText(arg.content.trim())}</p>`,
-    end: arg.end,
-  };
+  if (!content) {
+    return { html: `<p>Missing widget: ${escapeText(arg.content.trim())}</p>`, end: arg.end };
+  }
+  ctx.widgetCount++;
+  return { html: renderRawHtml(liftWidgetStyles(content, ctx)), end: arg.end };
 }
 
 function parseIncludeAudioCommand(
@@ -1188,10 +1200,10 @@ function parseIncludeAudioCommand(
 
   const src = resolveAudioSrc(arg.content.trim(), ctx);
   const style = imageStyleFromOptions(options);
-  const styleAttr = style ? ` style="${escapeAttr(style)}"` : "";
+  const styleAttr = style ? ` style="${escapeHtml(style)}"` : "";
 
   return {
-    html: `<div class="note-audio-wrap"${styleAttr}><audio src="{{COURSE_PREFIX}}${escapeAttr(src)}" controls preload="metadata" class="note-audio"></audio></div>`,
+    html: `<div class="note-audio-wrap"${styleAttr}><audio src="{{COURSE_PREFIX}}${escapeHtml(src)}" controls preload="metadata" class="note-audio"></audio></div>`,
     end: arg.end,
   };
 }
@@ -1304,20 +1316,22 @@ function skipSpace(input: string, start: number): number {
   return i;
 }
 
-function escapeText(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
-}
-
-function escapeAttr(text: string): string {
-  return escapeText(text).replaceAll('"', "&quot;");
-}
-
 const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"];
 const AUDIO_EXTENSIONS = [".wav", ".mp3", ".ogg", ".m4a", ".webm", ".aac", ".flac"];
 const WIDGET_EXTENSIONS = [".html", ".htm"];
+
+/**
+ * Moves a widget's <style> blocks out of its markup and into ctx.widgetStyles, so the
+ * build can put them in <head> (where <style> belongs) and a widget included twice
+ * contributes its CSS once.
+ */
+function liftWidgetStyles(content: string, ctx: Context): string {
+  return content.replace(/<style>([\s\S]*?)<\/style>\s*/g, (_, css: string) => {
+    const trimmed = css.trim();
+    if (!ctx.widgetStyles.includes(trimmed)) ctx.widgetStyles.push(trimmed);
+    return "";
+  });
+}
 
 function loadWidgetContent(name: string, ctx: Context): string | null {
   const path = resolveWidgetPath(name, ctx);

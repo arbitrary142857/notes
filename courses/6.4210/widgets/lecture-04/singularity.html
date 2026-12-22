@@ -1,12 +1,29 @@
+<style>
+.sing-swatch-ellipse {
+  background: rgba(178, 106, 0, 0.35);
+  box-shadow: 0 0 0 1px #b26a00;
+}
+.sing-swatch-want {
+  background: #8a8178;
+}
+.sing-swatch-got {
+  background: #2f2a24;
+}
+.sing-bar-err {
+  padding-top: 0.4em;
+  border-top: 1px dashed #c9c0b2;
+}
+</style>
+
 <div class="note-widget-box arm-box sing-box">
 <div class="arm-layout">
 <canvas class="arm-canvas sing-canvas" role="img" aria-label="Two-link planar arm with its tip velocity ellipse."></canvas>
 <div class="arm-panel">
 
-<p class="arm-legend">
-    <span><span class="arm-swatch sing-swatch-ellipse"></span><span>reachable, |d<i>q</i>| &le; 1</span></span>
-    <span><span class="arm-swatch sing-swatch-want"></span><span>desired d<i>X</i></span></span>
-    <span><span class="arm-swatch sing-swatch-got"></span><span>achieved <i>J</i>&thinsp;d<i>q</i></span></span>
+<p class="note-widget-legend">
+    <span><span class="note-widget-swatch sing-swatch-ellipse"></span><span>reachable, |d<i>q</i>| &le; 1</span></span>
+    <span><span class="note-widget-swatch sing-swatch-want"></span><span>desired d<i>X</i></span></span>
+    <span><span class="note-widget-swatch sing-swatch-got"></span><span>achieved <i>J</i>&thinsp;d<i>q</i></span></span>
 </p>
 
 <div class="sing-bars">
@@ -26,7 +43,7 @@
         <output class="sing-bar-out sing-err-out">0</output>
     </div>
 </div>
-<span class="arm-live" aria-live="polite"></span>
+<span class="note-widget-live" aria-live="polite"></span>
 
 <div class="note-widget-controls">
     <div class="note-widget-row">
@@ -50,7 +67,7 @@
         <output id="sing-lambda-out">0.00</output>
     </div>
 </div>
-<p class="sing-formula"></p>
+<p class="note-widget-formula"></p>
 
 <div class="arm-buttons">
     <button type="button" class="note-widget-btn sing-sweep-btn" aria-pressed="false">Sweep <i>q</i><sub>1</sub> through 0&deg;</button>
@@ -82,8 +99,8 @@
     const barOut = [root.querySelector(".sing-q0-out"), root.querySelector(".sing-q1-out")];
     const errFill = root.querySelector(".sing-bar-e");
     const errOut = root.querySelector(".sing-err-out");
-    const formulaEl = root.querySelector(".sing-formula");
-    const liveEl = root.querySelector(".arm-live");
+    const formulaEl = root.querySelector(".note-widget-formula");
+    const liveEl = root.querySelector(".note-widget-live");
     const sweepBtn = root.querySelector(".sing-sweep-btn");
     const resetBtn = root.querySelector(".sing-reset-btn");
 

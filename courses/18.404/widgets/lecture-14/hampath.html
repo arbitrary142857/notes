@@ -1,13 +1,131 @@
+<style>
+/* 3SAT-to-HAMPATH reduction. Its box is also a .clq-box, sharing the clause colors,
+   formula, switches, and captions above. */
+.ham-graph {
+  display: block;
+  width: 100%;
+  margin: 0.6em auto 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ham-edge path,
+.ham-step path {
+  fill: none;
+}
+.ham-edge path {
+  stroke: #c9c1b6;
+  stroke-width: 1.2;
+}
+.ham-loop {
+  opacity: 0.4;
+}
+.ham-loop path {
+  stroke: var(--clq-c);
+  stroke-width: 1;
+}
+.ham-loop .ham-head {
+  fill: var(--clq-c);
+}
+.ham-hovering .ham-loop {
+  opacity: 0.12;
+}
+.ham-graph .ham-loop.ham-hot {
+  opacity: 1;
+}
+.ham-loop.ham-hot path {
+  stroke-width: 2;
+}
+.ham-step path {
+  stroke: #2f2a24;
+  stroke-width: 2.2;
+}
+.ham-step .ham-head {
+  fill: #2f2a24;
+}
+.ham-hit {
+  fill: transparent;
+}
+.ham-ring {
+  fill: none;
+}
+.ham-dot {
+  fill: #fff;
+  stroke: #8a8176;
+  stroke-width: 1.3;
+}
+.ham-node[data-c] .ham-dot {
+  stroke: var(--clq-c);
+  stroke-width: 1.8;
+}
+.ham-node.ham-on .ham-dot {
+  fill: #2f2a24;
+}
+.ham-clause.ham-on .ham-dot {
+  fill: var(--clq-c);
+}
+.ham-clause text {
+  fill: var(--clq-c);
+  font-family: var(--body-font);
+  font-size: 12px;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.ham-clause.ham-on text {
+  fill: #fff;
+}
+.ham-node.ham-hov .ham-dot,
+.ham-live:hover .ham-dot,
+.ham-live:focus-visible .ham-dot {
+  stroke-width: 3;
+}
+/* Orange rings: the path's possible next nodes. Dashed red: nodes no extension can visit. */
+.ham-node.ham-next .ham-ring {
+  stroke: #b26a00;
+  stroke-width: 1.5;
+}
+.ham-node.ham-bad .ham-ring {
+  stroke: #c0392b;
+  stroke-width: 1.8;
+  stroke-dasharray: 3 2;
+}
+.ham-live {
+  cursor: pointer;
+}
+.ham-live:focus {
+  outline: none;
+}
+.ham-label {
+  fill: #5d5447;
+  font-family: var(--body-font);
+  font-size: 14px;
+  text-anchor: end;
+}
+.ham-hub-label {
+  text-anchor: middle;
+}
+.ham-key-ring {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  border: 1.5px solid #b26a00;
+  border-radius: 50%;
+  vertical-align: -0.05em;
+}
+.ham-key-ring.ham-key-bad {
+  border: 1.5px dashed #c0392b;
+}
+</style>
+
 <div class="note-widget-box clq-box ham-box">
-<div class="clq-toolbar">
-    <div class="arm-seg clq-presets" role="group" aria-label="Formula">
-        <button type="button" class="arm-seg-btn" data-p="example" aria-pressed="true">Example</button>
-        <button type="button" class="arm-seg-btn" data-p="unsat" aria-pressed="false">Unsatisfiable</button>
-        <button type="button" class="arm-seg-btn" data-p="random" aria-pressed="false">Random</button>
+<div class="note-widget-toolbar">
+    <div class="note-widget-seg clq-presets" role="group" aria-label="Formula">
+        <button type="button" class="note-widget-seg-btn" data-p="example" aria-pressed="true">Example</button>
+        <button type="button" class="note-widget-seg-btn" data-p="unsat" aria-pressed="false">Unsatisfiable</button>
+        <button type="button" class="note-widget-seg-btn" data-p="random" aria-pressed="false">Random</button>
     </div>
-    <div class="arm-seg clq-modes" role="group" aria-label="Mode">
-        <button type="button" class="arm-seg-btn" data-m="assign" aria-pressed="true">Find an assignment</button>
-        <button type="button" class="arm-seg-btn" data-m="path" aria-pressed="false">Find a path</button>
+    <div class="note-widget-seg clq-modes" role="group" aria-label="Mode">
+        <button type="button" class="note-widget-seg-btn" data-m="assign" aria-pressed="true">Find an assignment</button>
+        <button type="button" class="note-widget-seg-btn" data-m="path" aria-pressed="false">Find a path</button>
     </div>
 </div>
 <p class="clq-goal"></p>
@@ -21,8 +139,8 @@
 <script>
 (function () {
     const root = document.currentScript.closest(".note-html-embed");
-    const presetBtns = Array.from(root.querySelectorAll(".clq-presets .arm-seg-btn"));
-    const modeBtns = Array.from(root.querySelectorAll(".clq-modes .arm-seg-btn"));
+    const presetBtns = Array.from(root.querySelectorAll(".clq-presets .note-widget-seg-btn"));
+    const modeBtns = Array.from(root.querySelectorAll(".clq-modes .note-widget-seg-btn"));
     const formulaEl = root.querySelector(".clq-formula");
     const assignEl = root.querySelector(".clq-assign");
     const svg = root.querySelector(".ham-graph");

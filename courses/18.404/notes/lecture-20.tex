@@ -1,0 +1,144 @@
+\lecture{20}
+\title{Hierarchy Theorems}
+
+\begin{document}
+
+\subsection{Space Hierarchy}
+
+\textbf{Definition.}
+A function $f \colon \mathbb{N} \to \mathbb{N}$ with $f(n) \geq \log n$
+is \textbf{space constructible} if some TM
+can compute $f(n)$ in binary using $O(f(n))$ space,
+with the input $n$ expressed on the input tape as $\str{1}^n$.
+
+\begin{remark}
+    Almost all functions one might reasonably consider
+    are space constructible, such as $f(n) = n^{10}$
+    and $f(n) = 5^n$.
+\end{remark}
+
+\begin{theorem}{Space Hierarchy}
+    For any space constructible function
+    $f \colon \mathbb{N} \to \mathbb{N}$,
+    there exists some language $A$
+    that is decidable in $O(f(n))$ space
+    but not in $o(f(n))$ space.
+\end{theorem}
+
+\begin{proof}
+    We construct $A$ by specifying its decider $D$.
+    On input $w$ with $|w| = n$,
+    we say $D$ does the following.
+    \begin{enumerate}
+        \item Compute $f(n)$, then mark off $f(n)$ tape cells.
+        If a later stage ever goes beyond these $f(n)$ tape cells,
+        then \textsc{Reject}.
+        \begin{itemize}
+            \item This step ensures all future steps
+            use at most $f(n)$ space.
+            \item This step also requires $f(n)$ to be space constructible.
+        \end{itemize}
+        \item Verify that $w$ is of the form
+        $\langle M \rangle \str{1}\str{0}^*$ for some TM $M$;
+        if not, then \textsc{Reject}.
+        \item Simulate $M$ on $w$.
+        If the number of steps taken exceeds $2^{f(n)}$,
+        then \textsc{Reject}.
+        \begin{itemize}
+            \item This ensures that TMs $M$ that loop on their own
+            still halt when simulated by $D$.
+            \item An $M$ using $o(f(n))$ space has only
+            $2^{o(f(n))}$ configurations, so
+            the $2^{f(n)}$ step count is sufficient.
+        \end{itemize}
+        \item If $M$ accepts, then \textsc{Reject}.
+        If $M$ rejects, then \textsc{Accept}.
+    \end{enumerate}
+    Clearly $A$ is decidable in $O(f(n))$ space
+    because $D$ is an $O(f(n))$-space decider.
+
+    Now suppose $A$ is in fact decidable by
+    some decider $M$ that uses only $g(n) = o(f(n))$ space.
+    Then there must be some $n_0$ for which
+    $D$'s simulation of $M$ runs to completion.
+
+    On input $w = \langle M \rangle \str{1}\str{0}^k$ of length $n_0$,
+    however, we see $M$ and $D$ disagree
+    about whether to \textsc{Accept} or \textsc{Reject},
+    contradiction. ~ $\blacksquare$
+\end{proof}
+
+There are some obvious corollaries of this, such as:
+
+\begin{theorem}{Strict SPACE Inclusions}
+    For any nonnegative reals $\epsilon_1 < \epsilon_2$,
+    we have $\mathrm{SPACE}(n^{\epsilon_1})
+    \subsetneq \mathrm{SPACE}(n^{\epsilon_2})$.
+\end{theorem}
+
+\begin{theorem}{$\mathrm{NL} \subsetneq \mathrm{PSPACE}$}
+    We have $\mathrm{NL} \subsetneq \mathrm{PSPACE}$.
+\end{theorem}
+
+\begin{proof}
+    Savitch's theorem implies that
+    $\mathrm{NL} \subseteq \mathrm{SPACE}(\log^2 n)$,
+    and space hierarchy then says
+    $\mathrm{SPACE}(\log^2 n) \subsetneq \mathrm{SPACE}(n)$.
+    ~ $\blacksquare$
+\end{proof}
+
+\subsection{Time Hierarchy}
+
+\textbf{Definition.}
+A function $f \colon \mathbb{N} \to \mathbb{N}$ with $f(n) \geq n \log n$
+is \textbf{time constructible} if some TM
+can compute $f(n)$ in binary using $O(f(n))$ time,
+with the input $n$ expressed on the input tape as $\str{1}^n$.
+
+\begin{theorem}{Time Hierarchy}
+    For any time-constructible function $t \colon \mathbb{N} \to \mathbb{N}$,
+    there exists some language $A$ that is decidable in
+    $O(t(n))$ time but not $o\left(t(n) / \log t(n)\right)$ time.
+\end{theorem}
+
+\begin{proof}
+    We construct $A$ by specifying its decider $D$, as before.
+    On input $w$ with $|w| = n$,
+    we say $D$ does the following.
+    \begin{enumerate}
+        \item Compute $t(n)$ and store
+        $\lceil t(n) / \log t(n) \rceil$ in a binary counter.
+        Decrement this count on every step in Step 3.
+
+        If this counter ever reaches $0$, then \textsc{Reject}.
+        \item Verify that $w$ is of the form
+        $\langle M \rangle \str{1}\str{0}^*$ for some TM $M$;
+        if not, then \textsc{Reject}.
+        \item Simulate $M$ on $w$.
+        If $M$ accepts, then \textsc{Reject}.
+        If $M$ rejects, then \textsc{Accept}.
+    \end{enumerate}
+    The main difference is that simulating $M$ on $w$ adds
+    a factor of $O(\log t(n))$ to the time complexity,
+    because it requires decrementing an $O(\log t(n))$-bit counter,
+    and each decrement takes $O(\log t(n))$ time.
+
+    The rest of the argument is the same.
+    For any $B$ that does run in
+    $o\left(t(n) / \log t(n)\right)$ time,
+    there must be some sufficiently long $w = \langle B \rangle \str{1}\str{0}^k$
+    for which $D$ completes its simulation of $B$ on $w$.
+    And for this input $w$, it must be that
+    $D$ and $B$ disagree. ~ $\blacksquare$
+\end{proof}
+
+An important corollary of the above is the following.
+
+\begin{theorem}{$\mathrm{P} \subsetneq \mathrm{EXPTIME}$}
+    We have $\mathrm{P} \subsetneq \mathrm{EXPTIME}$,
+    where $\mathrm{EXPTIME}$ is
+    $\bigcup_{k = 1}^{\infty} \mathrm{TIME}(2^{(n^k)})$.
+\end{theorem}
+
+\end{document}

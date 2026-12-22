@@ -1,12 +1,22 @@
+<style>
+.ajac-caption {
+  margin: 0.5em 0 0;
+  font-size: 0.85em;
+  line-height: 1.45;
+  text-align: center;
+  color: #5d5447;
+}
+</style>
+
 <div class="note-widget-box arm-box">
 <div class="arm-layout">
 <canvas class="arm-canvas jac-canvas" role="img" aria-label="Two-link planar arm with the position columns of the analytic Jacobian drawn at its tip."></canvas>
 <div class="arm-panel">
 
-<div class="arm-seg" role="group" aria-label="Orientation parametrization">
-    <button type="button" class="arm-seg-btn" data-param="rpy" aria-pressed="true">Roll-pitch-yaw</button>
-    <button type="button" class="arm-seg-btn" data-param="quat" aria-pressed="false">Quaternion</button>
-    <button type="button" class="arm-seg-btn" data-param="rot" aria-pressed="false">Rotation matrix</button>
+<div class="note-widget-seg" role="group" aria-label="Orientation parametrization">
+    <button type="button" class="note-widget-seg-btn" data-param="rpy" aria-pressed="true">Roll-pitch-yaw</button>
+    <button type="button" class="note-widget-seg-btn" data-param="quat" aria-pressed="false">Quaternion</button>
+    <button type="button" class="note-widget-seg-btn" data-param="rot" aria-pressed="false">Rotation matrix</button>
 </div>
 <p class="ajac-caption"></p>
 
@@ -19,12 +29,12 @@
 
 <div class="note-widget-controls">
     <div class="note-widget-row">
-        <label for="ajac-q0"><span class="arm-swatch arm-swatch-q0"></span><span><i>q</i><sub>0</sub></span></label>
+        <label for="ajac-q0"><span class="note-widget-swatch arm-swatch-q0"></span><span><i>q</i><sub>0</sub></span></label>
         <input type="range" id="ajac-q0" class="arm-slider-q0" min="-180" max="180" step="1" value="30">
         <output id="ajac-q0-out">30&deg;</output>
     </div>
     <div class="note-widget-row">
-        <label for="ajac-q1"><span class="arm-swatch arm-swatch-q1"></span><span><i>q</i><sub>1</sub></span></label>
+        <label for="ajac-q1"><span class="note-widget-swatch arm-swatch-q1"></span><span><i>q</i><sub>1</sub></span></label>
         <input type="range" id="ajac-q1" class="arm-slider-q1" min="-180" max="180" step="1" value="40">
         <output id="ajac-q1-out">40&deg;</output>
     </div>
@@ -78,7 +88,7 @@
             },
         },
     };
-    const segBtns = root.querySelectorAll(".arm-seg-btn");
+    const segBtns = root.querySelectorAll(".note-widget-seg-btn");
     const caption = root.querySelector(".ajac-caption");
     const table = root.querySelector(".jac-matrix");
     let param = "rpy";

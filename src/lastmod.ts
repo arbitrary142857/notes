@@ -9,11 +9,9 @@ import { spawnSync } from "node:child_process";
 const SITE_WIDE_SOURCES = [
   "src",
   "template.html",
-  "lecture-navbar.js",
-  "mobile.js",
-  "highlight",
-  "fonts",
-  "favicon.svg",
+  "courses/preamble.tex",
+  "styles",
+  "assets",
 ];
 
 /**

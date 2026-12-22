@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { extractBracedCommand } from "./tex-read.js";
+import { escapeHtml } from "./html.js";
 
 export interface NoteMeta {
   courseId: string;
@@ -149,12 +150,4 @@ export function lectureHeaderHtml(
   titleHtml: string,
 ): string {
   return `<header class="lecture-header"><h1>${escapeHtml(mitCourseNumber(courseNumber))} — ${escapeHtml(formatLectureLabel(note.lectures))}</h1><p class="lecture-title">${titleHtml}</p></header>`;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }

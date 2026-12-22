@@ -1,0 +1,134 @@
+\lecture{17}
+\title{PSPACE-Completeness}
+
+\begin{document}
+
+\subsection{PSPACE-Completeness (TQBF)}
+
+\textbf{Definition.}
+A language $B$ is \textbf{PSPACE-complete} if
+$B \in \mathrm{PSPACE}$ and $A \leq_p B$
+for every $A \in \mathrm{PSPACE}$.
+
+The analogue of 3-SAT for NP-completeness is TQBF, as defined in
+\href{/18.404/lectures/16/#space-complexity-decision-problems}{Lecture 16}.
+
+\begin{theorem}{TQBF is PSPACE-Complete}
+    The language $\mathrm{TQBF}$ is PSPACE-complete.
+\end{theorem}
+
+\begin{proof}
+    We showed last lecture that $\mathrm{TQBF}$ is in PSPACE
+    (specifically $O(n^2)$ space, by evaluating one quantifier at a time).
+
+    We now show for any $A \in \mathrm{PSPACE}$
+    that $A \leq_p \mathrm{TQBF}$.
+    Let $M$ be a TM that decides $A$ in polynomial space.
+    For any word $w$, we seek a QBF $\varphi$ constructible in polynomial time
+    that is true iff $M$ has an accepting computation history on $w$.
+
+    The key is that since $M$ runs in polynomial space,
+    the length of its computation history is $2^{O(f(n))}$
+    for some polynomial $f(n)$.
+    If we were to naively take $\varphi$ to be a plain boolean formula,
+    it would have to be exponential in length.
+
+    The trick is to use quantifiers in a divide-and-conquer manner.
+    Let $\phi_{c_i, c_j, t}$ denote a QBF that accepts
+    configuration histories of length $t$ that start at $c_i$
+    and end at $c_j$.  Then we can construct
+    $\phi_{c_i, c_j, t}$ recursively like so:
+    \[
+    \phi_{c_i, c_j, t}
+    = \exists m \, \forall (c_i', c_j') \in \{
+        (c_i, m), (m, c_j)
+    \} \, \left[
+        \phi_{c_i', c_j', t/2}
+    \right]
+    ~~~~~~ \parallel ~~~~~~
+    \phi_{c_i, c_j, 1}
+    = \text{``Does $c_j$ legally follow from $c_i$?''}
+    \]
+    This way, $\varphi =
+    \phi_{c_{\mathrm{start}}, \, c_{\mathrm{end}}, \, 2^{O(f(n))}}$ 
+    becomes a QBF of length $O(f(n)^2)$
+    (because it has $O(f(n))$ levels, each adding $O(f(n))$ variables),
+    thus constructible in polynomial time!
+
+    \includewidget{lecture-17/tqbf}
+
+    The (warning: AI-generated) widget above
+    shows how $\varphi$ might look
+    when $A$ is the language of $4$-bit palindromes.
+    ~ $\blacksquare$
+\end{proof}
+
+\subsection{Games (Formula-Game and GG)}
+
+When considering NP-completeness,
+we looked at languages that 3-SAT could easily reduce to.
+It turns out that languages that TQBF easily reduces to
+often take the form of \emph{games}.
+
+\begin{theorem}{Formula-Game}
+    Take a formula of the form
+    $\phi = \exists x_1 \forall x_2 \exists x_3 \dots
+    \left[ \psi \right]$, where the quantifiers alternate
+    between $\exists$ and $\forall$.
+    In the formula game, Player E ($\exists$) and Player A ($\forall$)
+    take turns selecting truth values for
+    $(x_1, x_2, \dots)$, in order, with E going first.
+    Player E wins if the resulting formula evaluates to True.
+    
+    The language $\text{FORMULA-GAME} := \left \{
+        \langle \phi \rangle \mid
+        \text{E wins in the $\phi$-formula game}
+    \right \}$ is PSPACE-complete.
+\end{theorem}
+
+\begin{proof}
+    This is true because $\text{FORMULA-GAME}$
+    is TQBF restricted to alternating quantifiers,
+    and any QBF can be put in this form by adding dummy variables. ~ $\blacksquare$
+\end{proof}
+
+We can use the PSPACE-completeness of FORMULA-GAME
+to prove the PSPACE-completeness of other game-like languages.
+
+\begin{theorem}{Generalized Geography}
+    Take a directed graph $G$ with starting node $b$.
+    In generalized geography, Player 1 and Player 2 take turns
+    replacing $b$ with a node pointed to by $b$ that was not previously used.
+    The last player to make a valid move wins.
+
+    The language $\mathrm{GG} := \left \{ \langle G, b \rangle \mid
+        \text{Player 1 wins in the } \langle G, b \rangle\text{-GG game}
+    \right \}$ is PSPACE-complete.
+\end{theorem}
+
+\begin{proof}
+    Showing $\mathrm{GG} \in \mathrm{PSPACE}$ is not particularly hard;
+    the following recursive method works.
+    \begin{enumerate}
+        \item If $b$ has no outgoing nodes, reject (i.e., Player 1 loses).
+        \item Otherwise, remove $b$ and all connected arrows to produce $G'$.
+        Then run this decider on $\langle G', b_i \rangle$
+        for each outgoing node from $b$.
+        \begin{itemize}
+            \item If all of these accept, then reject
+            (i.e., Player 1 loses).
+            \item If at least one of these rejects, then accept
+            (i.e., Player 1 wins).
+        \end{itemize}
+    \end{enumerate}
+    To show $\mathrm{GG}$ is PSPACE-hard,
+    we construct a reduction from TQBF to GG.
+
+    \includewidget{lecture-17/gg}
+
+    See the (warning: AI-generated) widget above for details.
+    Unsurprisingly, this works and runs in polynomial time.
+    ~ $\blacksquare$
+\end{proof}
+
+\end{document}

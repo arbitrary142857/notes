@@ -1,0 +1,260 @@
+/* Home page header and course cards; course table of contents. */
+:root {
+  /* Course card tints, keyed to the semester a course was taken (customize here).
+     Each season redefines the generic --course-card-* variables below. Keep the three
+     hues far apart — fall is orange (~28deg), summer yellow (~57deg), spring pink
+     (~340deg) — and the tints saturated enough to read as distinct at this lightness;
+     paler, closer hues collapse into the same off-white on a bright screen. */
+  --card-fall-bg: #fdead7;
+  --card-fall-border: #e5ab68;
+  --card-fall-hover-bg: #fbdfc2;
+  --card-fall-border-strong: #b4762b;
+  --card-spring-bg: #fdeaf1;
+  --card-spring-border: #e79bb5;
+  --card-spring-hover-bg: #fbdce8;
+  --card-spring-border-strong: #c25f85;
+  --card-summer-bg: #f9f6cb;
+  --card-summer-border: #cdc046;
+  --card-summer-hover-bg: #f5f1b3;
+  --card-summer-border-strong: #9a8a15;
+
+  /* Home page course cards (customize here). */
+  --course-card-bg: #fff;
+  --course-card-hover-bg: #f2f5f7;
+  --course-card-border-color: #b0a496;
+  --course-card-hover-border-color: var(--lecture-nav-accent);
+  /* Card drop shadow, currently off. Disable it with this no-op shadow rather than
+     the keyword `none`: the hover rule composes this variable into a shadow list,
+     and `none` is illegal inside a list, which silently voids the whole declaration
+     and takes the hover ring with it. For the solid, unblurred version, use:
+     calc(4px * var(--ui-scale)) calc(4px * var(--ui-scale)) 0 #e2d7c5 */
+  --course-card-shadow: 0 0 0 0 transparent;
+  --course-card-border-width: calc(1.5px * var(--ui-scale));
+  --course-card-hover-border-width: calc(2.5px * var(--ui-scale));
+  --course-card-summary-color: #463f37;
+  --course-card-gap: 1.15em;
+  --course-card-padding: 1.1em 1.25em 1.3em;
+  --course-card-min-height: 12em;
+  --course-card-number-size: 1.75em;
+  --course-card-title-size: 1.15em;
+  --course-card-term-size: 1em;
+  /* Optical nudge to line the term's cap height up with the course number's.
+     Currently disabled: the term sits flush with the top of the card head. */
+  --course-card-term-offset: 0;
+  --course-card-summary-size: 0.9em;
+  --course-card-mobile-break: 41.6em; /* 52em * 0.8 */
+
+  /* Home page header (customize here). */
+  --site-mark-size: 4em;
+  --site-title-size: 2.1em;
+  --site-title-color: var(--lecture-nav-accent);
+  /* Ornaments flanking the title; the gold is the site mark's own. */
+  --site-title-flourish-color: #d3a862;
+  --site-title-flourish-length: 2em;
+  --site-title-flourish-thickness: calc(1.5px * var(--ui-scale));
+  --site-title-flourish-diamond: 0.38em;
+  --site-title-flourish-gap: 0.4em;
+  --site-title-flourish-inset: 0.7em;
+}
+header.site-header {
+  margin: 0 0 2em;
+  text-align: center;
+}
+img.site-mark {
+  display: block;
+  height: auto;
+  margin: 0 auto 0.55em;
+  width: var(--site-mark-size);
+}
+h1.site-title {
+  align-items: center;
+  color: var(--site-title-color);
+  display: flex;
+  font-size: var(--site-title-size);
+  gap: var(--site-title-flourish-inset);
+  justify-content: center;
+  margin: 0;
+}
+/* Flanking ornament: a rule running outward from a small diamond, in the gold
+   of the site mark. Each span holds both parts; the trailing one is reversed so
+   the diamond always sits nearest the title. */
+.site-title-flourish {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--site-title-flourish-gap);
+}
+.site-title-flourish--end {
+  flex-direction: row-reverse;
+}
+.site-title-flourish::before,
+.site-title-flourish::after {
+  background: var(--site-title-flourish-color);
+  content: "";
+}
+.site-title-flourish::before {
+  height: var(--site-title-flourish-thickness);
+  /* Shrinks with the viewport so the title never overflows on a phone. */
+  width: clamp(0.7em, 7vw, var(--site-title-flourish-length));
+}
+.site-title-flourish::after {
+  height: var(--site-title-flourish-diamond);
+  transform: rotate(45deg);
+  width: var(--site-title-flourish-diamond);
+}
+.course-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* 1fr rows give every card the same height, across rows as well as within one. */
+  grid-auto-rows: 1fr;
+  gap: var(--course-card-gap);
+  margin: 0 0 1.5em;
+}
+@media (max-width: 41.6em) { /* match --course-card-mobile-break above */
+  .course-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+a.course-card:link,
+a.course-card:visited {
+  color: inherit;
+  text-decoration: none;
+}
+a.course-card {
+  background: var(--course-card-bg);
+  border: var(--course-card-border-width) solid var(--course-card-border-color);
+  box-shadow: var(--course-card-shadow);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: var(--course-card-min-height);
+  padding: var(--course-card-padding);
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+a.course-card:hover {
+  background: var(--course-card-hover-bg);
+  border-color: var(--course-card-hover-border-color);
+  /* Inset ring instead of a thicker border, so hovering never shifts the layout.
+     The offset shadow has to be restated here or it drops out on hover. */
+  box-shadow:
+    inset 0 0 0 var(--course-card-hover-border-width) var(--course-card-hover-border-color),
+    var(--course-card-shadow);
+}
+/* Seasonal tints: each modifier only redefines the generic card variables. */
+a.course-card--fall {
+  --course-card-bg: var(--card-fall-bg);
+  --course-card-border-color: var(--card-fall-border);
+  --course-card-hover-bg: var(--card-fall-hover-bg);
+  --course-card-hover-border-color: var(--card-fall-border-strong);
+}
+a.course-card--spring {
+  --course-card-bg: var(--card-spring-bg);
+  --course-card-border-color: var(--card-spring-border);
+  --course-card-hover-bg: var(--card-spring-hover-bg);
+  --course-card-hover-border-color: var(--card-spring-border-strong);
+}
+a.course-card--summer {
+  --course-card-bg: var(--card-summer-bg);
+  --course-card-border-color: var(--card-summer-border);
+  --course-card-hover-bg: var(--card-summer-hover-bg);
+  --course-card-hover-border-color: var(--card-summer-border-strong);
+}
+a.course-card:focus-visible {
+  outline: calc(2px * var(--ui-scale)) solid var(--lecture-nav-accent);
+  outline-offset: calc(2px * var(--ui-scale));
+}
+.course-card-head {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.75em;
+  justify-content: space-between;
+}
+.course-card-number {
+  font-size: var(--course-card-number-size);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+}
+.course-card-term {
+  font-size: var(--course-card-term-size);
+  margin-top: var(--course-card-term-offset);
+  white-space: nowrap;
+}
+.course-card-title {
+  font-size: var(--course-card-title-size);
+  line-height: 1.25;
+  margin-top: 0.2em;
+}
+.course-card-summary {
+  align-items: center;
+  color: var(--course-card-summary-color);
+  display: flex;
+  /* Fills the space under the title, so the summary sits centered in it. */
+  flex: 1;
+  font-size: var(--course-card-summary-size);
+  justify-content: center;
+  line-height: 1.4;
+  margin-top: 0.85em;
+  text-align: center;
+  text-wrap: balance;
+}
+nav.toc-outline {
+  display: block;
+  margin: 0 0 1.5em;
+  padding-left: 1em;
+  border-left: calc(2px * var(--ui-scale)) solid #ddd;
+  text-align: left;
+}
+section.toc-part {
+  margin: 0;
+  padding: 0;
+}
+section.toc-part + section.toc-part {
+  margin-top: 1.15em;
+}
+h2.toc-part-title {
+  font-size: 1.3em;
+  font-weight: 700;
+  margin: 0 0 0.45em;
+  padding: 0;
+  border: none;
+  letter-spacing: 0.015em;
+}
+h2.toc-part-title .toc-part-marker {
+  margin-right: 0.15em;
+  opacity: 0.8;
+}
+section.toc-part:first-child h2.toc-part-title {
+  margin-top: 0;
+}
+ul.toc-lectures {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+ul.toc-lectures > li.lecture-toc-entry {
+  margin: 0;
+  padding: 0.45em 0;
+  list-style: none;
+}
+a.lecture-toc-link {
+  font-weight: 600;
+}
+ul.subsection-toc {
+  list-style: none;
+  margin: 0.3em 0 0;
+  padding: 0 0 0 1.1em;
+}
+ul.subsection-toc li {
+  margin: 0.2em 0;
+  padding: 0;
+  list-style: none;
+}
+a.toc-subsection-link {
+  font-size: 0.93em;
+}
+a.toc-subsection-link .katex {
+  font-size: 0.95em;
+}
+.toc-subsection-marker {
+  opacity: 0.65;
+}

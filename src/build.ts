@@ -9,10 +9,13 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   COURSES,
+  type TocPart,
+  basePreamblePath,
   courseDir,
   courseNotesDir,
   coursePreamblePath,
@@ -32,13 +35,20 @@ import {
 import { parseTex, renderInlineFragment, titleDisplayText, extractSubsections } from "./parser.js";
 import { SITE_HOST, SITE_META_TITLE, SITE_PAGE_TITLE, siteUrl } from "./site.js";
 import { createLastmod } from "./lastmod.js";
-import { getTocParts, groupNotesByTocParts, type TocPart } from "./toc-sections.js";
+import { groupNotesByTocParts } from "./toc-sections.js";
 import { lectureNavHtml } from "./lecture-nav.js";
 import { lectureNavbarHtml } from "./lecture-navbar.js";
+import { escapeHtml, escapeXml } from "./html.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = join(root, "dist");
 const templatePath = join(root, "template.html");
+/** Copied as-is to the site root: /favicon.svg, /fonts/..., /lecture-navbar.js, ... */
+const assetsDir = join(root, "assets");
+/** Concatenated in this order into /site.css; later files win ties in the cascade. */
+const SITE_STYLESHEETS = ["base", "widgets", "notes", "site", "navbar"].map((name) =>
+  join(root, "styles", `${name}.css`),
+);
 const katexDist = join(root, "node_modules/katex/dist");
 const katexOut = join(distDir, "katex");
 
@@ -46,6 +56,10 @@ const katexOut = join(distDir, "katex");
 const META_DESCRIPTION_LIMIT = 155;
 
 const template = readFileSync(templatePath, "utf8");
+const basePreamble = readFileSync(basePreamblePath(root), "utf8");
+const siteCss = SITE_STYLESHEETS.map((path) => readFileSync(path, "utf8")).join("\n");
+// Busts browser caches when the CSS changes, so a page never pairs new markup with old CSS.
+const siteCssVersion = createHash("sha256").update(siteCss).digest("hex").slice(0, 10);
 
 mkdirSync(distDir, { recursive: true });
 
@@ -133,7 +147,15 @@ for (const course of COURSES) {
   const courseRoot = courseDir(root, course.id);
   const notesDir = courseNotesDir(root, course.id);
   const preamblePath = coursePreamblePath(root, course.id);
-  const preamble = existsSync(preamblePath) ? readFileSync(preamblePath, "utf8") : "";
+  // The course's own preamble is optional and is read after the shared one, so it can
+  // add to or override it.
+  const preamble = existsSync(preamblePath)
+    ? `${basePreamble}\n${readFileSync(preamblePath, "utf8")}`
+    : basePreamble;
+  const sharedWidgetCssPath = join(courseRoot, "widgets", "shared.css");
+  const sharedWidgetCss = existsSync(sharedWidgetCssPath)
+    ? readFileSync(sharedWidgetCssPath, "utf8").trim()
+    : "";
   const notes = loadNotes(notesDir, course.id);
   const parsed = notes.map((note) => ({
     note,
@@ -152,7 +174,7 @@ for (const course of COURSES) {
   const coursePrefix = `/${course.id}/`;
   for (const { note, result, titleHtml, titlePlain } of parsed) {
     const slug = lectureSlug(note.lectures);
-    const pageTitle = lecturePageTitle(note, course.title, titlePlain);
+    const pageTitle = lecturePageTitle(note, course.id, titlePlain);
     const canonicalPath = `/${course.id}/lectures/${slug}/`;
     const subsections = extractSubsections(note.source).map(({ slug, titleTex }) => ({
       slug,
@@ -161,11 +183,11 @@ for (const course of COURSES) {
     const navbar = lectureNavbarHtml({
       homeHref: "/",
       courseHref: coursePrefix,
-      courseTitle: course.title,
+      courseTitle: course.id,
       lectureLabel: formatLectureLabel(note.lectures),
       subsections,
     });
-    const header = lectureHeaderHtml(note, course.title, titleHtml);
+    const header = lectureHeaderHtml(note, course.id, titleHtml);
     const footer = lectureNavHtml(
       parsed.map(({ note, titleHtml }) => ({ note, titleHtml })),
       note,
@@ -178,13 +200,14 @@ for (const course of COURSES) {
       coursePrefix,
       `${navbar}${header}\n${result.html}\n${footer}`,
       {
-        description: lectureDescription(note, course.title, course.subtitle, titlePlain),
+        description: lectureDescription(note, course.id, course.subtitle, titlePlain),
         canonicalPath,
       },
+      result.hasWidgets ? [sharedWidgetCss, ...result.widgetStyles] : [],
     );
     sitemapEntries.push({
       path: canonicalPath,
-      lastmod: lastmod(lectureSourcePaths(course.id, note.filename)),
+      lastmod: lastmod(lectureSourcePaths(course.id, note.filename, result.hasWidgets)),
     });
   }
 
@@ -193,7 +216,7 @@ for (const course of COURSES) {
     if (existsSync(from)) syncPath(from, join(siteDir, assetDir));
   }
 
-  const courseTitle = coursePageTitle(course.title, course.subtitle);
+  const courseTitle = coursePageTitle(course.id, course.subtitle);
   writePage(
     join(siteDir, "index.html"),
     courseTitle,
@@ -226,9 +249,11 @@ writePage(join(distDir, "index.html"), SITE_META_TITLE, "", renderSiteHome(), {
 });
 
 syncPath(katexDist, katexOut);
-for (const asset of ["highlight", "fonts", "lecture-navbar.js", "mobile.js", "favicon.svg"]) {
-  syncPath(join(root, asset), join(distDir, asset));
+for (const entry of readdirSync(assetsDir)) {
+  if (entry === ".DS_Store") continue;
+  syncPath(join(assetsDir, entry), join(distDir, entry));
 }
+writeIfChanged(join(distDir, "site.css"), siteCss);
 // Keep GitHub Pages from running the output through Jekyll.
 writeIfChanged(join(distDir, ".nojekyll"), "");
 // Custom domain. GitHub Pages reads only the first line, and the deployed artifact
@@ -258,6 +283,7 @@ function writePage(
   coursePrefix: string,
   content: string,
   seo: PageSeo,
+  headStyles: string[] = [],
 ): void {
   const resolvedContent = content.replaceAll("{{COURSE_PREFIX}}", coursePrefix);
   const canonicalUrl = siteUrl(seo.canonicalPath);
@@ -268,6 +294,14 @@ function writePage(
     .replaceAll("{{TITLE}}", escapeHtml(title))
     .replaceAll("{{META_DESCRIPTION}}", description)
     .replace("{{CANONICAL}}", canonicalTag)
+    .replace("{{SITE_CSS_VERSION}}", siteCssVersion)
+    .replace(
+      "{{HEAD_STYLES}}",
+      headStyles
+        .filter(Boolean)
+        .map((css) => `<style>\n${css}\n</style>\n`)
+        .join(""),
+    )
     .replaceAll("{{OG_URL}}", escapeHtml(ogUrl))
     .replace("{{CONTENT}}", resolvedContent);
   writeIfChanged(path, page);
@@ -275,13 +309,15 @@ function writePage(
 
 /**
  * A lecture's own sources: its .tex plus the per-lecture asset directories, which are
- * named after the note file ("lecture-19.tex" -> "images/lecture-19").
+ * named after the note file ("lecture-19.tex" -> "images/lecture-19"), plus the
+ * course's shared widget CSS when the page includes a widget.
  */
-function lectureSourcePaths(courseId: string, filename: string): string[] {
+function lectureSourcePaths(courseId: string, filename: string, hasWidgets: boolean): string[] {
   const stem = filename.replace(/\.tex$/, "");
   return [
     `courses/${courseId}/notes/${filename}`,
     ...["images", "audio", "widgets"].map((dir) => `courses/${courseId}/${dir}/${stem}`),
+    ...(hasWidgets ? [`courses/${courseId}/widgets/shared.css`] : []),
   ];
 }
 
@@ -323,22 +359,13 @@ function assertSitemapMatchesOutput(): void {
   );
 }
 
-function escapeXml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
-}
-
 /**
  * Course meta description: identity, term, then as much of the authored summary as a
  * search result will actually render. The summaries run past 300 characters, so this
  * is the one description that has to be cut rather than composed to fit.
  */
 function courseMetaDescription(course: (typeof COURSES)[number]): string {
-  const label = courseLabel(course.title, course.subtitle);
+  const label = courseLabel(course.id, course.subtitle);
   const summary = collapseWhitespace(course.summary);
   return truncateAtWord(
     `Student-written lecture notes for ${label}, ${termName(course.semester)}: ${openLowercase(summary)}`,
@@ -360,11 +387,11 @@ function openLowercase(text: string): string {
  * build rather than ship a page that silently omits a course someone just added.
  */
 function assertHomeDescriptionNamesEveryCourse(): void {
-  const missing = COURSES.filter((course) => !siteHomeDescription.includes(course.title));
+  const missing = COURSES.filter((course) => !siteHomeDescription.includes(course.id));
   if (missing.length === 0) return;
   throw new Error(
     "The hand-written home page description does not name every course. Missing: " +
-      missing.map((course) => course.title).join(", "),
+      missing.map((course) => course.id).join(", "),
   );
 }
 
@@ -401,7 +428,7 @@ function renderSiteHome(): string {
   const cards = COURSES.map(
     (course) => `<a class="course-card${seasonModifier(course.semester)}" href="/${course.id}/">
 <span class="course-card-head">
-<span class="course-card-number">${escapeHtml(course.title)}</span>
+<span class="course-card-number">${escapeHtml(course.id)}</span>
 <span class="course-card-term">${escapeHtml(course.semester)}</span>
 </span>
 <span class="course-card-title">${escapeHtml(course.subtitle)}</span>
@@ -425,12 +452,12 @@ function renderCourseHome(
   courseRoot: string,
 ): string {
   const nav = `<nav class="site-nav"><a href="/">Home</a></nav>`;
-  const tocParts = getTocParts(course.id);
+  const tocParts = course.tocParts;
   const tocHtml = tocParts
     ? renderCourseTocWithParts(parsed, tocParts, preamble, courseRoot)
     : renderCourseTocFlat(parsed, preamble, courseRoot);
 
-  return `${nav}<header class="lecture-header"><h1>MIT ${escapeHtml(course.title)}</h1><p class="lecture-title">${escapeHtml(course.subtitle)}</p></header>
+  return `${nav}<header class="lecture-header"><h1>MIT ${escapeHtml(course.id)}</h1><p class="lecture-title">${escapeHtml(course.subtitle)}</p></header>
 ${tocHtml}`;
 }
 
@@ -503,12 +530,4 @@ ${lectureItems}
     .join("\n");
 
   return `<nav class="toc-outline" aria-label="Lectures">\n${partsHtml}\n</nav>`;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }

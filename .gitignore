@@ -1,9 +1,7 @@
 node_modules/
 dist/
 .DS_Store
-logs/
-review/
-run.log
 .vscode/
 .claude/
-review-notes.sh
+review/
+courses/*/cheat-sheet/

@@ -1,13 +1,97 @@
+<style>
+.clq-var-bad .clq-tf {
+  border-color: #c0392b;
+}
+.clq-var-bad .clq-tf button[aria-pressed="true"] {
+  background: #c0392b;
+}
+.clq-graph {
+  display: block;
+  width: 100%;
+  max-width: 24em;
+  margin: 0.6em auto 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.clq-hull {
+  fill: var(--clq-bg);
+}
+.clq-label {
+  fill: var(--clq-c);
+  font-family: var(--body-font);
+  font-size: 14px;
+  text-anchor: middle;
+}
+.clq-edge {
+  stroke: #c9c1b6;
+  stroke-width: 1;
+}
+.clq-hovering .clq-edge {
+  opacity: 0.2;
+}
+.clq-graph .clq-edge.clq-hot {
+  opacity: 1;
+  stroke: #5d5447;
+  stroke-width: 1.6;
+}
+.clq-graph .clq-edge.clq-on {
+  opacity: 1;
+  stroke: #2f2a24;
+  stroke-width: 2.6;
+}
+.clq-miss {
+  stroke: #c0392b;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.clq-node {
+  cursor: pointer;
+}
+.clq-node:focus {
+  outline: none;
+}
+.clq-node circle {
+  fill: #fff;
+  stroke: var(--clq-c);
+  stroke-width: 1.6;
+}
+.clq-node text {
+  fill: #1a1a1a;
+  font-family: var(--body-font);
+  font-size: 13px;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.clq-node.clq-false {
+  opacity: 0.35;
+  cursor: default;
+}
+.clq-node.clq-sel circle {
+  fill: var(--clq-c);
+}
+.clq-node.clq-sel text {
+  fill: #fff;
+}
+.clq-node.clq-hov circle,
+.clq-node:focus-visible circle {
+  stroke-width: 3;
+}
+.clq-box:not(.clq-picking) .clq-node,
+.clq-box:not(.clq-picking) .clq-lit {
+  cursor: default;
+}
+</style>
+
 <div class="note-widget-box clq-box">
-<div class="clq-toolbar">
-    <div class="arm-seg clq-presets" role="group" aria-label="Formula">
-        <button type="button" class="arm-seg-btn" data-p="example" aria-pressed="true">Example</button>
-        <button type="button" class="arm-seg-btn" data-p="unsat" aria-pressed="false">Unsatisfiable</button>
-        <button type="button" class="arm-seg-btn" data-p="random" aria-pressed="false">Random</button>
+<div class="note-widget-toolbar">
+    <div class="note-widget-seg clq-presets" role="group" aria-label="Formula">
+        <button type="button" class="note-widget-seg-btn" data-p="example" aria-pressed="true">Example</button>
+        <button type="button" class="note-widget-seg-btn" data-p="unsat" aria-pressed="false">Unsatisfiable</button>
+        <button type="button" class="note-widget-seg-btn" data-p="random" aria-pressed="false">Random</button>
     </div>
-    <div class="arm-seg clq-modes" role="group" aria-label="Mode">
-        <button type="button" class="arm-seg-btn" data-m="assign" aria-pressed="true">Find an assignment</button>
-        <button type="button" class="arm-seg-btn" data-m="clique" aria-pressed="false">Find a clique</button>
+    <div class="note-widget-seg clq-modes" role="group" aria-label="Mode">
+        <button type="button" class="note-widget-seg-btn" data-m="assign" aria-pressed="true">Find an assignment</button>
+        <button type="button" class="note-widget-seg-btn" data-m="clique" aria-pressed="false">Find a clique</button>
     </div>
 </div>
 <p class="clq-goal"></p>
@@ -21,8 +105,8 @@
 <script>
 (function () {
     const root = document.currentScript.closest(".note-html-embed");
-    const presetBtns = Array.from(root.querySelectorAll(".clq-presets .arm-seg-btn"));
-    const modeBtns = Array.from(root.querySelectorAll(".clq-modes .arm-seg-btn"));
+    const presetBtns = Array.from(root.querySelectorAll(".clq-presets .note-widget-seg-btn"));
+    const modeBtns = Array.from(root.querySelectorAll(".clq-modes .note-widget-seg-btn"));
     const formulaEl = root.querySelector(".clq-formula");
     const assignEl = root.querySelector(".clq-assign");
     const svg = root.querySelector(".clq-graph");

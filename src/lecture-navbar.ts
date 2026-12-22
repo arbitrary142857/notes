@@ -1,3 +1,5 @@
+import { escapeHtml } from "./html.js";
+
 /** Customize top lecture navbar here. */
 export const LECTURE_NAVBAR = {
   toggleLabel: "Show section navigation",
@@ -80,12 +82,4 @@ ${timeline}
 </div>`;
 
   return `${siteNav}\n${shell}`;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }

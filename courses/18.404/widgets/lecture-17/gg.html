@@ -1,0 +1,421 @@
+<style>
+/* TQBF to GG reduction. Player 1 (∃) and Player 2 (∀) each have a color, used for the
+   quantifiers they set, the moves they make, and the nodes they can move to. */
+.gg-box .gg-p1,
+.gg-status[data-p="1"] {
+  --gg-c: #7b4fa0;
+  --gg-bg: rgba(123, 79, 160, 0.14);
+}
+.gg-box .gg-p2,
+.gg-status[data-p="2"] {
+  --gg-c: #2b6cb0;
+  --gg-bg: rgba(43, 108, 176, 0.14);
+}
+.note-widget-box.gg-box {
+  max-width: 38em;
+  padding: 0.85em 1.25em 1.1em;
+}
+.gg-phi {
+  font-size: 1.1em;
+  text-align: center;
+  white-space: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.gg-phi .gg-p1,
+.gg-phi .gg-p2 {
+  color: var(--gg-c);
+}
+.gg-lit {
+  padding: 0 0.1em;
+  border-radius: calc(3px * var(--ui-scale));
+}
+[data-lit] {
+  cursor: pointer;
+}
+[data-lit]:hover .gg-lit {
+  background: #ede8e0;
+}
+.gg-lt {
+  color: #3a9e4a;
+}
+.gg-lf {
+  color: #b8aea2;
+}
+.gg-cl-on {
+  border-radius: calc(3px * var(--ui-scale));
+  box-shadow: 0 0 0 1.5px #2b6cb0;
+}
+.gg-lit-on {
+  box-shadow: 0 0 0 1.5px #7b4fa0;
+}
+.gg-in {
+  display: flex;
+  justify-content: center;
+  gap: 1.5em;
+  margin-top: 0.4em;
+  font-family: var(--body-font);
+}
+.gg-mark {
+  margin-left: 0.25em;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-weight: 700;
+}
+.gg-ok {
+  color: #3a9e4a;
+}
+.gg-no {
+  color: #c0392b;
+}
+.gg-graph {
+  display: block;
+  width: 100%;
+  max-width: 32em;
+  margin: 0.6em auto 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.gg-edge {
+  stroke-width: 1.2;
+}
+.gg-edge-e {
+  stroke: #c4bbb0;
+}
+.gg-edge-p1,
+.gg-edge-p2 {
+  stroke-width: 2.4;
+}
+.gg-edge-p1,
+.gg-arr-p1 path {
+  stroke: #7b4fa0;
+  fill: #7b4fa0;
+}
+.gg-edge-p2,
+.gg-arr-p2 path {
+  stroke: #2b6cb0;
+  fill: #2b6cb0;
+}
+.gg-arr-e path {
+  fill: #c4bbb0;
+}
+.gg-node circle {
+  fill: #fff;
+  stroke: #8a8176;
+  stroke-width: 1.2;
+}
+.gg-node.gg-used circle {
+  fill: #e4ddd2;
+}
+.gg-node.gg-cur circle {
+  stroke: #1a1a1a;
+  stroke-width: 2.4;
+}
+.gg-node.gg-stuck circle {
+  stroke: #c0392b;
+  stroke-width: 2.4;
+}
+.gg-node.gg-next circle {
+  stroke: var(--gg-c);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+}
+.gg-node.gg-click {
+  cursor: pointer;
+}
+.gg-node.gg-click:hover circle {
+  fill: #ede8e0;
+}
+.gg-node.gg-next:hover circle {
+  fill: var(--gg-bg);
+}
+.gg-lbl {
+  fill: #1a1a1a;
+  font-family: var(--body-font);
+  text-anchor: middle;
+  pointer-events: none;
+}
+.gg-q {
+  fill: var(--gg-c);
+  font-family: var(--body-font);
+  text-anchor: middle;
+}
+.gg-name {
+  fill: #1a1a1a;
+  font-family: var(--body-font);
+  text-anchor: middle;
+}
+.gg-clause {
+  fill: #5d5447;
+  font-family: var(--body-font);
+  text-anchor: middle;
+}
+.gg-status {
+  margin-top: 0.4em;
+  font-size: 0.95em;
+  text-align: center;
+  color: var(--gg-c);
+}
+.gg-cap {
+  max-width: 36em;
+  margin: 0.5em auto 0;
+  font-size: 0.85em;
+  line-height: 1.45;
+  text-align: center;
+  color: #5d5447;
+}
+.gg-cap i {
+  font-family: var(--body-font);
+}
+</style>
+
+<div class="note-widget-box gg-box">
+<div class="gg-phi"></div>
+<div class="gg-in"></div>
+<svg class="gg-graph" role="group" aria-label="The generalized geography graph G built from phi"></svg>
+<div class="gg-status"></div>
+<p class="gg-cap">Player 1 plays ∃ and Player 2 plays ∀. The diamonds set the variables; then ∀ picks a clause
+    and ∃ one of its literals. A true literal's T/F node is already used, so Player 2 is stuck;
+    at a false literal, Player 1 is stuck a move later.</p>
+<p class="gg-cap"><i>φ</i>'s quantifiers must alternate, starting and ending with ∃ (pad with dummy variables).
+    Click a dashed node to move, <i>b</i> to restart, or a literal in <i>φ</i> to negate it.</p>
+</div>
+
+<script>
+(function () {
+    const root = document.currentScript.closest(".note-html-embed");
+    const $ = (s) => root.querySelector(s);
+    const svg = $(".gg-graph"), phiEl = $(".gg-phi"), inEl = $(".gg-in"), statusEl = $(".gg-status");
+    const NS = "http://www.w3.org/2000/svg";
+
+    // phi = ∃x_1 ∀x_2 ∃x_3 [psi]; a literal is [variable, negated]. Variable i is chosen by
+    // Player 1 (∃) when i is even.
+    const NV = 3;
+    let clauses = [[[0, false], [1, false]], [[1, true], [2, false]], [[1, false], [2, true]]];
+
+    // ---------- The graph G ----------
+    // Diamond i: top -> T | F -> bottom -> next top. After the last diamond: c -> each clause ->
+    // a node per literal -> the T (or F, if negated) node of its variable.
+    const X = (i) => 80 + 150 * i;
+    let nodes = [], adj = [], top = [], T = [], F = [], bot = [], c, C = [], lit = [];
+    function build() {
+        nodes = []; adj = []; top = []; T = []; F = []; bot = []; C = []; lit = [];
+        const add = (n) => { nodes.push(n); adj.push([]); return nodes.length - 1; };
+        for (let i = 0; i < NV; i++) {
+            top[i] = add({ x: X(i), y: 46, r: 7 });
+            T[i] = add({ x: X(i) - 34, y: 86, r: 11, label: "T" });
+            F[i] = add({ x: X(i) + 34, y: 86, r: 11, label: "F" });
+            bot[i] = add({ x: X(i), y: 126, r: 7 });
+        }
+        for (let i = 0; i < NV; i++) {
+            adj[top[i]].push(T[i], F[i]);
+            adj[T[i]].push(bot[i]);
+            adj[F[i]].push(bot[i]);
+            if (i + 1 < NV) adj[bot[i]].push(top[i + 1]);
+        }
+        c = add({ x: 490, y: 196, r: 7 });
+        adj[bot[NV - 1]].push(c);
+        // Literal nodes sit under the T/F node they point to, side by side if several do.
+        const groups = new Map();
+        clauses.forEach((cl, j) => cl.forEach(([v, neg], k) => {
+            const key = v + (neg ? "F" : "T");
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push([j, k]);
+        }));
+        clauses.forEach((cl, j) => {
+            C[j] = add({ x: 150 + 140 * j, y: 312, r: 9, clause: j });
+            adj[c].push(C[j]);
+            lit[j] = cl.map(([v, neg], k) => {
+                const side = neg ? F[v] : T[v], g = groups.get(v + (neg ? "F" : "T"));
+                const n = g.findIndex(([a, b]) => a === j && b === k);
+                const id = add({ x: nodes[side].x + (n - (g.length - 1) / 2) * 26, y: 200, r: 12, lit: [v, neg] });
+                adj[C[j]].push(id);
+                adj[id].push(side);
+                return id;
+            });
+        });
+    }
+
+    // ---------- The game ----------
+    let path = [];
+    const legal = (p) => { const used = new Set(p); return adj[p[p.length - 1]].filter((v) => !used.has(v)); };
+    // Moves with only one option play themselves.
+    function forced(p) {
+        for (let l = legal(p); l.length === 1; l = legal(p)) p = [...p, l[0]];
+        return p;
+    }
+    const mover = (p) => (p.length % 2 ? 1 : 2);   // whose move it is after the path p
+
+    // Player to move wins from the end of p (brute force over G).
+    function wins(p) {
+        return legal(p).some((v) => !wins([...p, v]));
+    }
+    function phiTrue() {
+        const go = (i, a) => {
+            if (i === NV) return clauses.every((cl) => cl.some(([v, neg]) => a[v] !== neg));
+            const r = [false, true].map((x) => go(i + 1, [...a, x]));
+            return i % 2 === 0 ? r.some(Boolean) : r.every(Boolean);
+        };
+        return go(0, []);
+    }
+
+    function click(v) {
+        if (v === top[0]) { path = forced([top[0]]); update(); return; }
+        // A node that was a legal move earlier redoes the game from that point.
+        for (let k = path.length; k >= 1; k--) {
+            const pre = path.slice(0, k);
+            if (legal(pre).includes(v)) { path = forced([...pre, v]); update(); return; }
+        }
+    }
+
+    // ---------- Drawing ----------
+    function el(tag, attrs, parent) {
+        const e = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+        if (parent) parent.append(e);
+        return e;
+    }
+
+    // Text made of plain strings and variables { v } (an italic x with a subscript).
+    function mathText(parts, attrs, size, parent) {
+        const t = el("text", { ...attrs, "font-size": size }, parent);
+        let shift = 0;
+        for (const p of parts) {
+            const back = shift ? { dy: -shift } : {};
+            shift = 0;
+            if (typeof p === "string") { el("tspan", back, t).textContent = p; continue; }
+            el("tspan", { ...back, "font-style": "italic" }, t).textContent = "x";
+            shift = size * 0.3;
+            el("tspan", { dy: shift, "font-size": size * 0.68 }, t).textContent = p.v + 1;
+        }
+        return t;
+    }
+    const litParts = ([v, neg]) => (neg ? ["¬", { v }] : [{ v }]);
+
+    const DEFS = `<defs>${["e", "p1", "p2"].map((k) => `<marker id="gg-arr-${k}" class="gg-arr-${k}" viewBox="0 0 10 10" refX="9" refY="5" `
+        + `markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z"/></marker>`).join("")}</defs>`;
+
+    function draw() {
+        svg.innerHTML = DEFS;
+        svg.setAttribute("viewBox", "0 0 520 350");
+        const edgeG = el("g", {}, svg), nodeG = el("g", {}, svg), textG = el("g", {}, svg);
+        const used = new Set(path);
+        const onPath = new Map();
+        for (let k = 0; k + 1 < path.length; k++) onPath.set(path[k] + ">" + path[k + 1], k % 2 ? "p2" : "p1");
+        const next = new Set(legal(path)), over = next.size === 0, who = mover(path);
+        const clickable = new Set();
+        for (let k = 1; k <= path.length; k++) legal(path.slice(0, k)).forEach((v) => clickable.add(v));
+
+        adj.forEach((out, u) => out.forEach((v) => {
+            const a = nodes[u], b = nodes[v], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+            const k = onPath.get(u + ">" + v) || "e";
+            el("line", {
+                class: "gg-edge gg-edge-" + k,
+                x1: a.x + dx / d * a.r, y1: a.y + dy / d * a.r, x2: b.x - dx / d * (b.r + 1.5), y2: b.y - dy / d * (b.r + 1.5),
+                "marker-end": `url(#gg-arr-${k})`,
+            }, edgeG);
+        }));
+
+        nodes.forEach((n, id) => {
+            const cls = ["gg-node"];
+            if (used.has(id)) cls.push("gg-used");
+            if (next.has(id)) cls.push("gg-next", "gg-p" + who);
+            if (id === path[path.length - 1]) cls.push(over ? "gg-stuck" : "gg-cur");
+            if (clickable.has(id) || id === top[0]) cls.push("gg-click");
+            const g = el("g", { class: cls.join(" ") }, nodeG);
+            el("circle", { cx: n.x, cy: n.y, r: n.r }, g);
+            if (n.label) el("text", { class: "gg-lbl", x: n.x, y: n.y + 4, "font-size": 11 }, g).textContent = n.label;
+            if (n.lit) mathText(litParts(n.lit), { class: "gg-lbl", x: n.x, y: n.y + 3.5 }, 11, g);
+            if (clickable.has(id) || id === top[0]) g.addEventListener("click", () => click(id));
+        });
+
+        for (let i = 0; i < NV; i++) {
+            mathText([i % 2 ? "∀" : "∃", { v: i }], { class: "gg-q gg-p" + (i % 2 ? 2 : 1), x: X(i), y: 26 }, 14, textG);
+        }
+        mathText(["b"], { class: "gg-name", x: X(0) - 14, y: 50, "font-style": "italic" }, 14, textG);
+        mathText(["c"], { class: "gg-name", x: nodes[c].x + 14, y: nodes[c].y + 4, "font-style": "italic" }, 14, textG);
+        clauses.forEach((cl, j) => {
+            const parts = ["("];
+            cl.forEach((l, k) => { if (k) parts.push(" ∨ "); parts.push(...litParts(l)); });
+            parts.push(")");
+            mathText(parts, { class: "gg-clause", x: nodes[C[j]].x, y: 342 }, 12, textG);
+        });
+    }
+
+    // ---------- Formula, verdict, status ----------
+    let tex = null;
+    function drawPhi() {
+        if (!tex) return;
+        const used = new Set(path);
+        // x_v is the side taken right after the diamond's top; the final move may enter a side node too.
+        const val = (v) => {
+            const k = path.indexOf(top[v]), side = k >= 0 ? path[k + 1] : undefined;
+            return side === T[v] ? true : side === F[v] ? false : null;
+        };
+        const litTex = ([v, neg], j, k) => {
+            const a = val(v), cls = ["gg-lit"];
+            if (a !== null) cls.push(a !== neg ? "gg-lt" : "gg-lf");
+            if (used.has(lit[j][k])) cls.push("gg-lit-on");
+            return `\\htmlData{lit=${j}-${k}}{\\htmlClass{${cls.join(" ")}}{${neg ? "\\neg " : ""}x_{${v + 1}}}}`;
+        };
+        const psi = clauses.map((cl, j) => `\\htmlClass{gg-cl${used.has(C[j]) ? " gg-cl-on" : ""}}`
+            + `{(${cl.map((l, k) => litTex(l, j, k)).join(" \\lor ")})}`).join(" \\land ");
+        const q = Array.from({ length: NV }, (_, i) => `\\htmlClass{gg-p${i % 2 ? 2 : 1}}{${i % 2 ? "\\forall" : "\\exists"} x_{${i + 1}}}`).join("\\,");
+        tex(`\\varphi = ${q}\\; \\big[${psi}\\big]`, phiEl);
+    }
+
+    function update() {
+        draw();
+        drawPhi();
+        const next = legal(path), who = mover(path);
+        statusEl.dataset.p = next.length ? who : 3 - who;
+        statusEl.textContent = next.length
+            ? `Player ${who} (${who === 1 ? "∃" : "∀"}) to move`
+            : `Player ${who} cannot move: Player ${3 - who} wins`;
+    }
+
+    function load() {
+        build();
+        // Keep the longest prefix of the game that is still legal.
+        const old = path;
+        path = [top[0]];
+        for (const v of old.slice(1)) {
+            if (!legal(path).includes(v)) break;
+            path.push(v);
+        }
+        path = forced(path);
+        const t = phiTrue(), g = wins([top[0]]);
+        const mark = (ok) => `<span class="gg-mark ${ok ? "gg-ok" : "gg-no"}">${ok ? "✓" : "✗"}</span>`;
+        inEl.innerHTML = `<span><i>φ</i> ${t ? "∈" : "∉"} TQBF ${mark(t)}</span>`
+            + `<span>⟨<i>G</i>, <i>b</i>⟩ ${g ? "∈" : "∉"} GG ${mark(g)}</span>`;
+        update();
+    }
+
+    phiEl.addEventListener("click", (e) => {
+        const l = e.target.closest("[data-lit]");
+        if (!l) return;
+        const [j, k] = l.dataset.lit.split("-").map(Number);
+        clauses[j][k][1] = !clauses[j][k][1];
+        load();
+    });
+
+    load();
+
+    // The formula is typeset with the KaTeX the site already serves.
+    function ready() {
+        tex = (src, target) => window.katex.render(src, target, { trust: true, strict: false, throwOnError: false });
+        drawPhi();
+    }
+    if (window.katex) {
+        ready();
+    } else {
+        let s = document.querySelector("script[data-katex]");
+        if (!s) {
+            s = document.createElement("script");
+            s.src = "/katex/katex.min.js";
+            s.dataset.katex = "";
+            document.head.append(s);
+        }
+        s.addEventListener("load", ready);
+    }
+})();
+</script>

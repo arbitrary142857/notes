@@ -8,18 +8,26 @@ Live site: [https://notes.jasonmao.me/](https://notes.jasonmao.me/)
 
 ```
 courses/
-  6.1220/
-    preamble.tex
+  preamble.tex              shared by every course
+  18.404/
+    preamble.tex            optional: this course's additions and overrides
     notes/lecture-*.tex
     images/lecture-NN/...
     audio/lecture-NN/...
-  18.701/
-    preamble.tex
-    notes/lecture-*.tex
-    images/...
+    widgets/lecture-NN/*.html
+    widgets/shared.css      optional: CSS shared by several of this course's widgets
+    cheat-sheet/            gitignored; never read by the build
+src/                        the build (TypeScript, run with tsx)
+template.html               page shell every generated page is poured into
+styles/*.css                site-wide CSS, concatenated into /site.css
+assets/                     copied as-is to the site root (fonts, favicon, client JS, highlight theme)
 ```
 
-Each course has its own preamble, notes, images, and audio. `courses/` holds only sources; the build assembles the entire publishable site into `dist/` (gitignored) and copies each course's `images/` and `audio/` alongside its pages.
+Course metadata (subtitle, semester, home-page summary, TOC parts) lives in `COURSES` in `src/courses.ts`. `courses/` holds only sources; the build assembles the entire publishable site into `dist/` (gitignored) and copies each course's `images/` and `audio/` alongside its pages.
+
+### Preambles
+
+Each course's preamble is `courses/preamble.tex` followed by `courses/<id>/preamble.tex`, if that exists. Both are interpreted by `src/parser.ts`, not by LaTeX, and later definitions win, so a course preamble holds only what differs: new macros and environments, plus `\renewcommand` / `\renewenvironment` for anything it changes. A course that needs nothing beyond the shared preamble has no file of its own.
 
 URLs are:
 
@@ -70,7 +78,25 @@ Inline code is `\verb`, with the same optional language:
 
 The delimiter is any non-alphanumeric character (`|`, `+`, `!`, …), so pick one the snippet does not contain. Content between the delimiters is literal — `%`, `_`, `#`, `\` and `$` need no escaping — but it must stay on one line. Omit the language to get plain monospace instead of colors.
 
-Adding a language: import it from `highlight.js/lib/languages/` and add it to `LANGUAGES` in `src/highlight.ts`. Colors come from `highlight/github.css`, which is scoped to `.verbatim` so blocks and inline snippets share one theme.
+Adding a language: import it from `highlight.js/lib/languages/` and add it to `LANGUAGES` in `src/highlight.ts`. Colors come from `assets/highlight/github.css`, which is scoped to `.verbatim` so blocks and inline snippets share one theme.
+
+### Widgets
+
+`\includewidget{lecture-14/clique}` inlines `widgets/lecture-14/clique.html` into the page. A widget file is self-contained: a `<style>` block, its markup, and a `<script>`. The build lifts every widget `<style>` into the page's `<head>` (once per page, even if the widget appears twice), so a widget's CSS ships only on pages that use it.
+
+Widget CSS lives at one of three levels:
+
+| Level | File | Use for |
+| --- | --- | --- |
+| Site | `styles/widgets.css` | Building blocks any widget can use, all prefixed `note-widget-` (box, toolbar, buttons, segmented control, legend, readout) |
+| Course | `courses/<id>/widgets/shared.css` | Classes several of one course's widgets share; added to every lecture page of that course that includes a widget |
+| Widget | `<style>` at the top of the widget file | Everything else, prefixed with the widget's own short name (`clq-`, `rrt-`, …) |
+
+When a widget-level class starts being used by a second widget, move its rules up a level rather than copying them.
+
+## Styles
+
+`styles/` holds the site-wide CSS, one file per area: `base.css` (scale, fonts, body text, math, figures, code), `widgets.css`, `notes.css` (environments, headings), `site.css` (home page, course TOC), and `navbar.css` (top and footer lecture navigation). Each file's `:root` block holds the customization variables for its area. The build concatenates them in that order into `/site.css`, linked from `template.html` with a content hash (`?v=…`) so browsers never pair new markup with cached old CSS.
 
 ## Local development
 
@@ -82,7 +108,7 @@ npm run watch    # rebuild when notes change
 
 The dev loop is two processes side by side:
 
-1. `npm run watch` — rebuilds `dist/` whenever a `.tex`, image, template, or `src/` file changes.
+1. `npm run watch` — rebuilds `dist/` whenever anything under `courses/`, `styles/`, `assets/`, or `src/` changes, or `template.html`.
 2. A static server rooted at `dist/` — VS Code Live Server with `"liveServer.settings.root": "/dist"` (click **Go Live**, then browse `http://127.0.0.1:5501/`), or `npx serve dist` if you don't want the extension.
 
 Live Server must be stopped and restarted after changing its root setting; it does not pick that up while running. Use **Go Live** and navigate from `/` rather than right-clicking a file — files under `courses/` are outside the server root.
@@ -125,8 +151,8 @@ Search Console is verified with a **DNS TXT record on the `jasonmao.me` domain p
 
 ## Adding a course
 
-1. Create `courses/<course-id>/` with `preamble.tex`, `notes/`, `images/`, and `audio/` as needed. Seed `preamble.tex` by copying the most recent course's and editing the header comment, then tune colors and environments to taste — an empty preamble builds without error but leaves every macro the notes use (`\graphicspath`, `proof`, `remark`, …) undefined.
-2. Add an entry to `COURSES` in `src/courses.ts` (`id`, `title`, `subtitle`, plus `semester` and `summary`, which fill the course's card on the site home page).
+1. Create `courses/<course-id>/` with `notes/`, and `images/`, `audio/`, and `widgets/` as needed. Add a `preamble.tex` only for macros or environment styles that differ from `courses/preamble.tex` (see [Preambles](#preambles)).
+2. Add an entry to `COURSES` in `src/courses.ts`: `id` (the course number, also its displayed title), `subtitle`, plus `semester` and `summary`, which fill the course's card on the site home page, and optionally `tocParts` (see below).
 3. Name the course in `siteHomeDescription` in `src/build.ts`. That string is the home page's meta description and is hand-written rather than derived from `COURSES`, so `assertHomeDescriptionNamesEveryCourse` fails the build until it mentions the new course number. Keep it under 155 characters (`META_DESCRIPTION_LIMIT`), and name subjects the way someone would search for them.
 4. Run `npm run build`.
 
@@ -134,13 +160,13 @@ Use `\lecture{N}` or `\lectures{N,M}` in note file headers, as before.
 
 ## Course table of contents (parts)
 
-For a multi-part TOC (e.g. 18.701’s six units), edit `courses/<course-id>/toc-sections.ts`:
+For a multi-part TOC (e.g. 18.701’s six units), give the course's `COURSES` entry a `tocParts` list:
 
 ```ts
-export const TOC_PARTS = [
-  { title: "Groups", from: 1, to: 4 },
+tocParts: [
+  { title: "Introductory Group Theory", from: 1, to: 4 },
   // ...
-];
+],
 ```
 
-Register the file in `src/toc-sections.ts` (`TOC_PARTS_BY_COURSE`). Courses without an entry keep a flat lecture list.
+`from` and `to` are lecture numbers, inclusive. Courses without `tocParts` keep a flat lecture list.
